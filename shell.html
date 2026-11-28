@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.7.2';
+window.APP_VER = '3.8';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -410,6 +410,7 @@ function vItems() {
     '<div class="card"><div class="itf"><div class="f"><label class="vsl">المورد</label><select id="itsup" onchange="try{localStorage.setItem(\'safa_items_sup\',this.value)}catch(e){}renderItems()">' + supOpts(itSupSaved(), 'كل الموردين') + '</select></div>' +
     '<div class="f"><label>التصنيف</label><select id="itcat" onchange="renderItems()"><option value="">كل التصنيفات</option></select></div>' +
     '<div class="f"><label>بحث في الأصناف</label><input id="iq" autocomplete="off" oninput="renderItems()"></div></div></div><div id="itl"><div class="muted">جارٍ التحميل…</div></div>';
+  try { var q0 = localStorage.getItem('safa_items_q'); if (q0) { $('#iq').value = q0; localStorage.removeItem('safa_items_q'); } } catch (e) { /* */ }
   loadItems();
 }
 function itSupSaved() { var v = ''; try { v = localStorage.getItem('safa_items_sup') || ''; } catch (e) { /* */ } return (B.suppliers || []).indexOf(v) > -1 ? v : ''; }
@@ -432,7 +433,7 @@ function renderItems() {
   function alt(i) { return (i.alt || []).map(function (x) { var c = x.cur || (B.set && B.set.base) || ''; return '💱 بالـ' + esc(c) + ': آخر ' + money(x.last, c) + ' · أقل ' + money(x.min, c) + ' · أعلى ' + money(x.max, c) + ' · متوسط ' + money(x.avg, c) + ' (' + x.n + ' مرة، ' + esc(x.date) + ' — ' + esc(x.sup) + ')'; }); }
   $('#itl').innerHTML = '<div class="itbl">' + tbl(['كود الصنف', 'اسم الصنف', 'الوحدة', 'التصنيف', 'ملاحظات', 'آخر سعر شراء', 'أقل سعر', 'أعلى سعر', 'متوسط السعر', 'مرات الشراء', 'تاريخ آخر شراء', 'آخر مورد'],
     a.map(function (i) {
-      return '<tr>' + td(esc(i.code)) + td(esc(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(esc(i.date)) + td(esc(i.sup)) + '</tr>';
+      return '<tr>' + td(esc(i.code)) + td(esc(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(esc(i.date)) + td(esc(i.sup)) + '</tr>';
     })) + '</div><div class="icards">' + a.map(function (i) {
       function pc(l, v) { return '<div><small>' + l + '</small><span>' + (pr(v, i.cur) || '—') + '</span></div>'; }
       var m = [];
@@ -441,7 +442,7 @@ function renderItems() {
       if (i.n != null && i.n !== '') m.push('🛒 ' + i.n + ' مرة');
       if (i.sup) m.push('🏪 ' + esc(i.sup));
       if (i.date) m.push('📅 ' + esc(i.date));
-      return '<div class="icard"><div class="ih"><b>' + esc(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
+      return '<div class="icard"><div class="ih"><b>' + esc(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
         '<div class="ip">' + pc('آخر سعر', i.last) + pc('أقل', i.min) + pc('أعلى', i.max) + pc('متوسط', i.avg) + '</div>' +
         (m.length ? '<div class="im">' + m.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
         alt(i).map(function (x) { return '<div class="in">' + x + '</div>'; }).join('') +
@@ -1671,12 +1672,13 @@ function editJ(row) {
 function doJSearch(off) {
   var L = B.labels, p = jParams(); p.off = off || 0; JOFF = p.off;
   $('#jres').innerHTML = '<div class="muted">جارٍ البحث…</div>';
-  call('webSearchJournal', p).then(function (r) {
+  /* 3.8: «بحث وسجل اليومية» — نفس بيانات السجل (الرصيد التراكمي ووقت الإدخال) مع البحث والتصفية وPDF */
+  call('webJLog', p).then(function (r) {
     var t = r.totals, h = jStats(t, r.count);
     regRows(r.rows);
     if (!r.rows.length) { $('#jres').innerHTML = h + '<div class="muted">لا توجد نتائج</div>'; return; }
-    h += jTable(r.rows, t, r.count, false);
-    h += pager(r, 'doJSearch') + pdfBox('jsearch', 'jParams()');
+    h += jTable(r.rows, t, r.count, true);
+    h += pager(r, 'doJSearch') + pdfBox('jsearch', 'jParams()') + '<div class="note">الرصيد تراكمي بترتيب الإدخال، ووقت الإدخال تحت البيان. المبالغ بالليرة السورية.</div>';
     $('#jres').innerHTML = h;
   }).catch(function (e) { $('#jres').innerHTML = ''; toast(errMsg(e), 'err'); });
 }
@@ -1718,11 +1720,14 @@ $('#homeBtn').insertAdjacentHTML('beforebegin', '<button onclick="go(\'settings\
 ICON.r = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 var MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 SECTIONS.p.tabs = [['inv', 'إدخال فاتورة'], ['pinv', 'الفواتير'], ['psearch', 'بحث وتقارير'], ['plog', 'سجل المشتريات'], ['items', 'الأصناف'], ['pprice', 'مقارنة الأسعار'], ['sup', 'الموردين']];
-SECTIONS.r = { title: 'التقارير', tabs: [['rmon', 'تقرير شهري'], ['ryear', 'تقرير سنوي']] };
 SECTIONS.x = { title: '', tabs: [] };
-VIEW_SEC.pinv = 'p'; VIEW_SEC.pprice = 'p'; VIEW_SEC.rmon = 'r'; VIEW_SEC.ryear = 'r'; VIEW_SEC.prep = 'p'; VIEW_SEC.jrep = 'j'; VIEW_SEC.supr = 's';
+VIEW_SEC.pinv = 'p'; VIEW_SEC.pprice = 'p'; VIEW_SEC.prep = 'p'; VIEW_SEC.jrep = 'j'; VIEW_SEC.supr = 's';
 /* 3.7: التقارير داخل أقسامها (الشراء ← prep، اليومية ← jrep، المبيعات ← srep)؛ القسم r القديم بقي للروابط القديمة فقط */
-SECTIONS.p.tabs.splice(3, 0, ['prep', 'التقارير']); SECTIONS.j.tabs.splice(3, 0, ['jrep', 'التقارير']); SECTIONS.s.tabs.splice(3, 0, ['supr', 'التقارير']); VIEW_SEC.settings = 'x'; VIEW_SEC.gsearch = 'x';
+SECTIONS.p.tabs.splice(3, 0, ['prep', 'التقارير']); SECTIONS.j.tabs.splice(3, 0, ['jrep', 'التقارير']); SECTIONS.s.tabs.splice(3, 0, ['supr', 'التقارير']);
+/* 3.8 إزالة التكرار: قائمة الموردين في «قيود الموردين» فقط؛ «بحث وتقارير» + «سجل اليومية» = «بحث وسجل اليومية»؛ «سجل التعديلات» صار ضمن «سجل العمليات» العام في الإعدادات؛ القسم r القديم حُذف */
+SECTIONS.p.tabs = SECTIONS.p.tabs.filter(function (t) { return t[0] !== 'sup'; }); VIEW_SEC.sup = 's';
+SECTIONS.j.tabs = SECTIONS.j.tabs.filter(function (t) { return t[0] !== 'jlog'; }).map(function (t) { return t[0] === 'jsearch' ? ['jsearch', 'بحث وسجل اليومية'] : t; }); VIEW_SEC.jlog = 'j';
+SECTIONS.s.tabs = SECTIONS.s.tabs.filter(function (t) { return t[0] !== 'saudit'; }); VIEW_SEC.rmon = 'j'; VIEW_SEC.ryear = 'j'; VIEW_SEC.settings = 'x'; VIEW_SEC.gsearch = 'x';
 var XTITLE = { settings: 'الإعدادات', gsearch: 'البحث الشامل' };
 
 /* ======================= المبيعات (3.0) =======================
@@ -2164,10 +2169,13 @@ function doSInv() {
 
 /* ---------- الأسعار والباركود (قطع العبوة، نسبة الربح، سعر يدوي، الباركودات) ---------- */
 var SPL = [];
+var SPQ = '';
+function spLink(name) { return canTab('sprice') ? ' <button class="btn sec sm" style="padding:0 8px;min-height:26px;font-size:12px" title="سعر البيع والباركود" onclick="event.stopPropagation();SPQ=' + esc(JSON.stringify(String(name))) + ';go(\'sprice\')">🏷</button>' : ''; }
 function vSPrice() {
   $('#view').innerHTML = '<div class="card" id="spset"></div><div class="sbar" style="margin-top:0"><input id="spq" placeholder="بحث في الأصناف…" oninput="spDraw()">' +
     '<select id="spf" onchange="spDraw()"><option value="">كل الأصناف</option><option value="nobc">بلا باركود</option><option value="nosp">بلا سعر بيع</option><option value="ppg">قطع العبوة تقديرية</option><option value="man">سعر يدوي</option></select></div>' +
     '<div class="card" id="spl"><div class="muted"><span class="spin"></span>جارٍ التحميل…</div></div>';
+  if (SPQ) { $('#spq').value = SPQ; SPQ = ''; }
   sbLoad(function () { if (CUR === 'sprice') { spSetBox(); spDraw(); } }, true).catch(function (e) { $('#spl').innerHTML = '<div class="muted">' + esc(errMsg(e)) + '</div>'; });
 }
 function spSetBox() {
@@ -2204,7 +2212,8 @@ function spEdit(i) {
     '<div class="f"><label>سعر بيع يدوي (ل.س)</label><input id="spe3" inputmode="numeric" value="' + (x.pr > 0 ? esc(x.pr) : '') + '" placeholder="تلقائي"></div>' +
     '<div class="f wide"><label>باركود الحبة <small>(أكثر من رقم بفاصلة)</small></label><div style="display:flex;gap:8px"><input id="spe4" style="direction:ltr" value="' + esc((x.bc || []).join(', ')) + '"><button class="btn sec" onclick="posScan(function(v){var i=$(\'#spe4\');i.value=(i.value.trim()?i.value.trim()+\', \':\'\')+v})">📷</button></div></div></div>' +
     '<h3 style="margin:14px 0 6px;font-size:15px">وحدات البيع الأخرى</h3><div id="speu">' + (x.un || []).map(spUnitRow).join('') + '</div><button class="btn sec sm" onclick="$(\'#speu\').insertAdjacentHTML(\'beforeend\', spUnitRow({u:\'علبة\',n:\'\',p:0,bc:[]}))">＋ وحدة (علبة، دزينة، طرد…)</button><br><br>' +
-    '<div class="row"><button class="btn grn" onclick="spEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button></div>' +
+    '<div class="row"><button class="btn grn" onclick="spEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button>' +
+    (canTab('items') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();try{localStorage.setItem(\'safa_items_q\',SPE.n)}catch(e){}go(\'items\')">📋 في الأصناف</button>' : '') + '</div>' +
     '<div class="note">اترك الخانة فارغة لتبقى تلقائية. قطع العبوة: كم قطعة تبيع من الوحدة التي تشتريها.</div></div></div>';
   o.onclick = function (e) { if (e.target === o) o.remove(); };
   document.body.appendChild(o);
@@ -2404,8 +2413,8 @@ function go(v) {
     var on = $('button.on', nav); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   } else nav.classList.add('hide');
   window.scrollTo(0, 0);
-  var V = { home: vHome, inv: vInv, pinv: vPInv, psearch: vPSearch, plog: vPLog, items: vItems, pprice: vPrice, jentry: vJEntry, daily: vDaily, jsearch: vJSearch, jlog: vJLog,
-    rmon: vRMon, ryear: vRYear, prep: vPRep, jrep: vJRep, supr: vSupRep, settings: vSettings, gsearch: vGSearch, pos: vPos, sinv: vSInv, stock: vStock, srep: vSRep, sprice: vSPrice };
+  var V = { home: vHome, inv: vInv, pinv: vPInv, psearch: vPSearch, plog: vPLog, items: vItems, pprice: vPrice, jentry: vJEntry, daily: vDaily, jsearch: vJSearch, jlog: vJSearch,
+    rmon: vJRep, ryear: vJRep, prep: vPRep, jrep: vJRep, supr: vSupRep, settings: vSettings, gsearch: vGSearch, pos: vPos, sinv: vSInv, stock: vStock, srep: vSRep, sprice: vSPrice };
   if (V[v]) V[v](); else { SUP.show(v); if (prevSec !== 's') SUP.quiet(); }
 }
 
@@ -2721,43 +2730,6 @@ function vGSearch() {
 /* ---------- التقارير ---------- */
 var RYEAR = null;
 function repSum(rows) { var t = { p: 0, n: 0, inn: 0, out: 0, net: 0, due: 0, linn: 0, lout: 0, lnet: 0, ldue: 0, sin: 0, sout: 0 }; rows.forEach(function (x) { Object.keys(t).forEach(function (k) { t[k] += x[k] || 0; }); }); return t; }
-function repKpis(t) {
-  var K = function (c, a, v) { return '<div class="kpi" style="--k:' + c + '"><span>' + a + '</span><b>' + v + '</b></div>'; };
-  return '<div class="kpis">' + K('#1F4E79', 'المشتريات', money(t.p)) + K('#13907F', 'المقبوضات', jf(t, 'inn')) + K('#EF6C00', 'المدفوعات', jf(t, 'out')) +
-    K('#00695C', 'صافي النقد', '<span class="' + (t.lnet < 0 ? 'neg' : '') + '">' + jf(t, 'net') + '</span>') + K('#6D2E5B', 'وارد الموردين', money(t.sin)) + K('#9B4A85', 'صادر الموردين', money(t.sout)) + '</div>';
-}
-function repTable(head, labels, rows, t) {
-  return tbl([head, 'المشتريات', 'عدد الفواتير', 'المقبوضات', 'المدفوعات', 'صافي النقد', 'الذمم', 'وارد الموردين', 'صادر الموردين'], rows.map(function (x, i) {
-    return '<tr>' + td('<b>' + labels[i] + '</b>', 'l') + td(money(x.p)) + td(x.n) + td(jf(x, 'inn')) + td(jf(x, 'out')) + td(jf(x, 'net'), (x.lnet != null ? x.lnet : x.net) < 0 ? 'neg' : '') + td(jf(x, 'due')) + td(money(x.sin)) + td(money(x.sout)) + '</tr>';
-  }), '<tr class="tot">' + td('الإجمالي', 'l') + td(money(t.p)) + td(t.n) + td(jf(t, 'inn')) + td(jf(t, 'out')) + td(jf(t, 'net')) + td(jf(t, 'due')) + td(money(t.sin)) + td(money(t.sout)) + '</tr>');
-}
-function vRMon() {
-  $('#view').innerHTML = '<div class="card noprint"><div class="row"><div class="f" style="flex:0 1 200px"><label>السنة</label><select id="ry" onchange="RYEAR=this.value;doRMon()"></select></div>' +
-    '<button class="btn sec" onclick="window.print()" style="align-self:flex-end">طباعة</button></div></div><div id="rres">' + SPIN + '</div>';
-  doRMon();
-}
-function doRMon() {
-  $('#rres').innerHTML = SPIN;
-  call('webReport', { year: RYEAR }).then(function (r) {
-    RYEAR = r.year;
-    $('#ry').innerHTML = r.years.map(function (y) { return '<option' + (y == r.year ? ' selected' : '') + '>' + y + '</option>'; }).join('');
-    var rows = r.byMonth, t = repSum(rows), labels = rows.map(function (x) { return MN[x.m - 1]; });
-    $('#rres').innerHTML = '<h1>التقرير الشهري — ' + r.year + '</h1><p class="sub">المشتريات والموردون بالدولار، واليومية (المقبوضات والمدفوعات وصافي النقد والذمم) بالليرة السورية.</p>' + repKpis(t) +
-      '<div class="card aim"><h2>🤖 الملخص الشهري المكتوب</h2><div class="row noprint"><div class="f" style="flex:0 1 160px"><label>الشهر</label><select id="aimm">' +
-      MN.map(function (n, i) { var cm = (r.year == new Date().getFullYear() ? new Date().getMonth() : 11); return '<option value="' + (i + 1) + '"' + (i === cm ? ' selected' : '') + '>' + n + '</option>'; }).join('') +
-      '</select></div><button class="btn grn" id="aimb" onclick="aiMonth()" style="align-self:flex-end">اكتب الملخص</button></div><div id="aimt"></div></div>' +
-      '<div class="card"><h2>المشتريات</h2>' + chartSvg(labels, SER(rows)) + '</div><div class="card"><h2>اليومية</h2>' + chartSvg(labels, SERJ(rows)) + '</div>' + repTable('الشهر', labels, rows, t);
-  }).catch(function (e) { $('#rres').innerHTML = ''; toast(errMsg(e), 'err'); });
-}
-function vRYear() {
-  $('#view').innerHTML = '<div class="row noprint" style="margin-bottom:12px"><button class="btn sec" onclick="window.print()">طباعة</button></div><div id="rres">' + SPIN + '</div>';
-  call('webReport', {}).then(function (r) {
-    var rows = r.byYear.slice().reverse(), t = repSum(rows), labels = rows.map(function (x) { return String(x.y); });
-    $('#rres').innerHTML = '<h1>التقرير السنوي</h1><p class="sub">المشتريات والموردون بالدولار، واليومية (المقبوضات والمدفوعات وصافي النقد والذمم) بالليرة السورية.</p>' + repKpis(t) +
-      (rows.length > 1 ? '<div class="card"><h2>المشتريات</h2>' + chartSvg(labels, SER(rows)) + '</div><div class="card"><h2>اليومية</h2>' + chartSvg(labels, SERJ(rows)) + '</div>' : '') + repTable('السنة', labels, rows, t);
-  }).catch(function (e) { $('#rres').innerHTML = ''; toast(errMsg(e), 'err'); });
-}
-
 /* ---------- الإعدادات ---------- */
 var SETS = null;
 function vSettings() {
@@ -2888,6 +2860,7 @@ function auditDesc(x) {
     case 'webSetRate': return '💱 تعديل سعر صرف ' + esc(d.code || '');
     case 'webSetGeminiKey': return '🔑 تغيير مفتاح الذكاء الاصطناعي';
     case 'webTplSet': return '🖨 تعديل قالب الطباعة';
+    case 'supLog': return '👥 ' + esc(d.action || '') + (d.target ? ' — ' + q(d.target) : '') + (d.detail ? '<div class="note" style="margin:2px 0 0;font-weight:500">' + esc(d.detail) + '</div>' : '');
   }
   return esc((x.act || '') + ' · ' + (x.sec || ''));
 }
@@ -3722,7 +3695,7 @@ refreshP = (function (orig) { return function () { if (CUR === 'psearch') reboot
 function qPrefetch() {
   var list = [['webDaily'], ['webInvList', { q: '', from: '', to: '' }], ['webListItems'], ['webJLog', { q: '', from: '', to: '', type: 'الكل', off: 0 }],
     ['webPFind', { q: '', sup: '', from: '', to: '', off: 0 }], ['webReport', { year: null }],
-    ['webSearchJournal', { q: '', from: '', to: '', type: 'الكل', off: 0 }]];
+    ['webJLog', { q: '', from: '', to: '', type: 'الكل', off: 0 }]];
   var i = 0;
   (function next() {
     if (i >= list.length) return;
