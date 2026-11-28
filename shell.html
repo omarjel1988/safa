@@ -2905,7 +2905,7 @@ function audDraw() {
   L.slice(0, 300).forEach(function (x, i) {
     var dl = dayL(x.t); if (dl !== last) { h += '<div class="aday">' + dl + '</div>'; last = dl; }
     var k = audKind(x), tm = new Date(x.t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
-    h += '<div class="alog2 ' + k + '" onclick="this.classList.toggle(\'open\')"><div class="am"><div class="ad">' + auditDesc(x) + '</div><small>' + esc(x.name || '') + ' · ' + esc(x.sec || '') + ' · ' + tm + (audTest(x) ? ' · <span class="uchip">اختبار</span>' : '') + '</small></div>' +
+    h += '<div class="alog2 ' + k + '" onclick="this.classList.toggle(\'open\')"><div class="am"><div class="ad">' + auditDesc(x) + '</div><small>' + esc(x.name || (x.fn === 'supLog' ? 'ملف الموردين' : '')) + ' · ' + esc(x.sec || '') + ' · ' + tm + (audTest(x) ? ' · <span class="uchip">اختبار</span>' : '') + '</small></div>' +
       '<code>' + esc(x.fn || '') + '\n' + esc(x.det || '') + '</code></div>';
   });
   box.innerHTML = L.length ? '<div class="note" style="margin:0 0 6px">' + L.length + ' عملية' + (L.length > 300 ? ' (يُعرض آخر 300)' : '') + ' — اضغط على أي عملية لعرض تفاصيلها التقنية</div>' + h : '<div class="muted">لا توجد عمليات مطابقة.</div>';
