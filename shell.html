@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.8';
+window.APP_VER = '3.9';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -406,7 +406,7 @@ function doPLog(off) {
 function vItems() {
   $('#view').innerHTML =
     '<div class="row" style="margin-bottom:12px">' + (can('items', 'a') ? '<button class="btn grn" onclick="itemPop()">＋ إضافة صنف</button>' : '') +
-    (can('items', 'e') ? '<button class="btn sec" id="afill" onclick="fillCodes()">ترقيم الأصناف التي بلا كود</button><button class="btn sec" id="aicat" onclick="aiCat()">🤖 تصنيف الأصناف تلقائيًا</button>' : '') + '</div>' +
+    (can('items', 'e') ? '<button class="btn sec" id="afill" onclick="fillCodes()">ترقيم الأصناف التي بلا كود</button><button class="btn sec" id="aicat" onclick="aiCat()">🤖 تصنيف الأصناف تلقائيًا</button><button class="btn sec" onclick="mergePop()">🔗 دمج صنفين متكررين</button>' : '') + '</div>' +
     '<div class="card"><div class="itf"><div class="f"><label class="vsl">المورد</label><select id="itsup" onchange="try{localStorage.setItem(\'safa_items_sup\',this.value)}catch(e){}renderItems()">' + supOpts(itSupSaved(), 'كل الموردين') + '</select></div>' +
     '<div class="f"><label>التصنيف</label><select id="itcat" onchange="renderItems()"><option value="">كل التصنيفات</option></select></div>' +
     '<div class="f"><label>بحث في الأصناف</label><input id="iq" autocomplete="off" oninput="renderItems()"></div></div></div><div id="itl"><div class="muted">جارٍ التحميل…</div></div>';
@@ -506,6 +506,35 @@ function aiMonth() {
 }
 var AIMT = '';
 function aiMonthCopy() { try { navigator.clipboard.writeText(AIMT).then(function () { toast('نُسخ الملخص', 'ok'); }); } catch (e) { toast('تعذّر النسخ', 'err'); } }
+/* دمج صنفين (3.9): كل مشتريات ومبيعات وجرد وباركودات «المكرر» تنتقل إلى «الأساسي» ثم يُحذف المكرر — webItemMerge */
+function mergePop(keepName) {
+  var L = (window.ITEMS && ITEMS.length ? ITEMS : B.items || []), o = document.createElement('div'); o.className = 'dpop'; o.id = 'mgpop';
+  var opt = L.map(function (i) { return '<option value="' + esc(i.name) + '">' + esc(i.code || '') + '</option>'; }).join('');
+  o.innerHTML = '<div class="dbox" style="max-width:600px"><div class="dhd" style="background:linear-gradient(135deg,var(--c,#1F4E79),#2E6DA4)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>🔗 دمج صنفين متكررين</b><span style="min-width:40px"></span></div><div class="dbd">' +
+    '<datalist id="mgl">' + opt + '</datalist><div class="grid"><div class="f wide"><label>الصنف الأساسي (يبقى باسمه)</label><input id="mgk" list="mgl" autocomplete="off" value="' + esc(keepName || '') + '" oninput="mergeInfo()"></div>' +
+    '<div class="f wide"><label>الصنف المكرر (يُدمج ثم يُحذف)</label><input id="mgd" list="mgl" autocomplete="off" oninput="mergeInfo()"></div></div><div id="mgi" class="note"></div>' +
+    '<div class="row" style="margin-top:10px"><button class="btn warn" onclick="mergeDo(this)">دمج</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button></div>' +
+    '<div class="note">تنتقل كل فواتير الشراء والمبيعات والجرد والباركودات من المكرر إلى الأساسي، ثم يُحذف المكرر. لا يمكن التراجع إلا من النسخة الاحتياطية.</div></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+function mergeFind(v) { v = String(v || '').trim(); var L = (window.ITEMS && ITEMS.length ? ITEMS : B.items || []); return L.filter(function (i) { return i.name === v; })[0]; }
+function mergeInfo() {
+  var k = mergeFind($('#mgk').value), d = mergeFind($('#mgd').value), f = function (i) { return i ? esc(i.code || '—') + (i.n != null ? ' · ' + i.n + ' مرة شراء' : '') + (i.last != null && i.last !== '' ? ' · آخر سعر ' + fmt(i.last) : '') : '<span style="color:var(--red)">غير موجود</span>'; };
+  $('#mgi').innerHTML = 'الأساسي: ' + ($('#mgk').value ? f(k) : '—') + '<br>المكرر: ' + ($('#mgd').value ? f(d) : '—');
+}
+function mergeDo(b) {
+  var k = mergeFind($('#mgk').value), d = mergeFind($('#mgd').value);
+  if (!k || !d) { toast('اختر الصنفين من القائمة', 'err'); return; }
+  if (k.name === d.name) { toast('اختر صنفين مختلفين', 'err'); return; }
+  if (!confirm('دمج «' + d.name + '» في «' + k.name + '»؟\nسيُحذف «' + d.name + '» وتنتقل كل سجلاته.')) return;
+  busy(b, true);
+  call('webItemMerge', { keep: { c: k.code, n: k.name }, drop: { c: d.code, n: d.name } }).then(function (r) {
+    if (r && r.ok === false) { busy(b, false); toast(r.msg, 'err'); return; }
+    var p = $('#mgpop'); if (p) p.remove(); toast('✓ دُمج الصنفان (' + (r.n || 0) + ' سجل)', 'ok');
+    RT.kdel && RT.kdel('pos_sb'); SB = null; if (CUR === 'items') loadItems(); if (CUR === 'sprice') vSPrice();
+  }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
+}
 function itemPop() {
   itemClose();
   var o = document.createElement('div'); o.className = 'dpop'; o.id = 'ipop';
@@ -2213,7 +2242,8 @@ function spEdit(i) {
     '<div class="f wide"><label>باركود الحبة <small>(أكثر من رقم بفاصلة)</small></label><div style="display:flex;gap:8px"><input id="spe4" style="direction:ltr" value="' + esc((x.bc || []).join(', ')) + '"><button class="btn sec" onclick="posScan(function(v){var i=$(\'#spe4\');i.value=(i.value.trim()?i.value.trim()+\', \':\'\')+v})">📷</button></div></div></div>' +
     '<h3 style="margin:14px 0 6px;font-size:15px">وحدات البيع الأخرى</h3><div id="speu">' + (x.un || []).map(spUnitRow).join('') + '</div><button class="btn sec sm" onclick="$(\'#speu\').insertAdjacentHTML(\'beforeend\', spUnitRow({u:\'علبة\',n:\'\',p:0,bc:[]}))">＋ وحدة (علبة، دزينة، طرد…)</button><br><br>' +
     '<div class="row"><button class="btn grn" onclick="spEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button>' +
-    (canTab('items') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();try{localStorage.setItem(\'safa_items_q\',SPE.n)}catch(e){}go(\'items\')">📋 في الأصناف</button>' : '') + '</div>' +
+    (canTab('items') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();try{localStorage.setItem(\'safa_items_q\',SPE.n)}catch(e){}go(\'items\')">📋 في الأصناف</button>' : '') +
+    (can('items', 'e') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();mergePop(SPE.n)">🔗 دمج مع صنف آخر</button>' : '') + '</div>' +
     '<div class="note">اترك الخانة فارغة لتبقى تلقائية. قطع العبوة: كم قطعة تبيع من الوحدة التي تشتريها.</div></div></div>';
   o.onclick = function (e) { if (e.target === o) o.remove(); };
   document.body.appendChild(o);
