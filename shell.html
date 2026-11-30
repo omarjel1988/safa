@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.10';
+window.APP_VER = '3.11';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -433,7 +433,7 @@ function renderItems() {
   function alt(i) { return (i.alt || []).map(function (x) { var c = x.cur || (B.set && B.set.base) || ''; return '💱 بالـ' + esc(c) + ': آخر ' + money(x.last, c) + ' · أقل ' + money(x.min, c) + ' · أعلى ' + money(x.max, c) + ' · متوسط ' + money(x.avg, c) + ' (' + x.n + ' مرة، ' + esc(x.date) + ' — ' + esc(x.sup) + ')'; }); }
   $('#itl').innerHTML = '<div class="itbl">' + tbl(['كود الصنف', 'اسم الصنف', 'الوحدة', 'التصنيف', 'ملاحظات', 'آخر سعر شراء', 'أقل سعر', 'أعلى سعر', 'متوسط السعر', 'مرات الشراء', 'تاريخ آخر شراء', 'آخر مورد'],
     a.map(function (i) {
-      return '<tr>' + td(esc(i.code)) + td(esc(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(esc(i.date)) + td(esc(i.sup)) + '</tr>';
+      return '<tr>' + td(esc(i.code)) + td(esc(i.name) + itEdLink(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(esc(i.date)) + td(esc(i.sup)) + '</tr>';
     })) + '</div><div class="icards">' + a.map(function (i) {
       function pc(l, v) { return '<div><small>' + l + '</small><span>' + (pr(v, i.cur) || '—') + '</span></div>'; }
       var m = [];
@@ -442,7 +442,7 @@ function renderItems() {
       if (i.n != null && i.n !== '') m.push('🛒 ' + i.n + ' مرة');
       if (i.sup) m.push('🏪 ' + esc(i.sup));
       if (i.date) m.push('📅 ' + esc(i.date));
-      return '<div class="icard"><div class="ih"><b>' + esc(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
+      return '<div class="icard"><div class="ih"><b>' + esc(i.name) + itEdLink(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
         '<div class="ip">' + pc(i.lp ? 'سعر القائمة' : 'آخر سعر', i.last) + pc('أقل', i.min) + pc('أعلى', i.max) + pc('متوسط', i.avg) + '</div>' +
         (m.length ? '<div class="im">' + m.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
         alt(i).map(function (x) { return '<div class="in">' + x + '</div>'; }).join('') +
@@ -585,6 +585,35 @@ function lpSave(b) {
   }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
 document.head.insertAdjacentHTML('beforeend', '<style>.lpt{max-height:50vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;margin-top:10px}.lpr{display:grid;grid-template-columns:28px 110px minmax(0,1fr) 90px 90px;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid var(--bd)}.lpr:first-child{border-top:0}.lpr input:not([type]){min-height:36px;padding:4px 8px}.lpr input[type=checkbox]{width:20px;height:20px;min-height:0}.lpr small{grid-column:2/-1;color:var(--mut);font-size:12px}.lpr.off{opacity:.45}@media(max-width:600px){.lpr{grid-template-columns:28px 1fr 1fr}.lpr input:nth-child(3){grid-column:2/-1}}</style>');
+/* تعديل خصائص الصنف (3.11) — webItemEdit */
+function itEdLink(name) { return can('items', 'e') ? ' <button class="btn sec sm" style="padding:0 8px;min-height:26px;font-size:12px" title="تعديل الصنف" onclick="event.stopPropagation();itemEditPop(' + esc(JSON.stringify(String(name))) + ')">✏️</button>' : ''; }
+var IED = null;
+function itemEditPop(name) {
+  var x = IED = (window.ITEMS || []).filter(function (i) { return i.name === name; })[0]; if (!x) return;
+  var L = x.list || {}, o = document.createElement('div'); o.className = 'dpop'; o.id = 'iepop';
+  o.innerHTML = '<div class="dbox" style="max-width:600px"><div class="dhd" style="background:linear-gradient(135deg,var(--c,#1F4E79),#2E6DA4)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>✏️ تعديل الصنف</b><span style="min-width:40px"></span></div><div class="dbd"><div class="grid">' +
+    '<div class="f wide"><label>اسم الصنف</label><input id="ien" value="' + esc(x.name) + '"></div>' +
+    '<div class="f"><label>الكود</label><input id="iec" value="' + esc(x.code) + '"></div><div class="f"><label>الوحدة</label><input id="ieu" value="' + esc(x.unit) + '"></div>' +
+    '<div class="f"><label>التصنيف</label><input id="ieg" value="' + esc(x.cat) + '"></div><div class="f wide"><label>ملاحظات</label><input id="ieo" value="' + esc(x.notes) + '"></div>' +
+    '<div class="f"><label>مورد القائمة</label><select id="ies">' + supOpts(L.sup || '', '— بدون —') + '</select></div>' +
+    '<div class="f"><label>سعر الشراء (القائمة)</label><input id="iep" inputmode="decimal" value="' + (L.price ? esc(L.price) : '') + '"></div>' +
+    '<div class="f"><label>العملة</label><select id="iecu">' + lpCurOpts(L.cur || '') + '</select></div></div>' +
+    (x.n ? '<div class="note">لهذا الصنف ' + x.n + ' فاتورة شراء، وأسعارها (آخر سعر وأقل وأعلى) تُعدَّل من الفاتورة نفسها. سعر القائمة هنا يُحفظ للمرجع فقط.</div>' : '<div class="note">سعر القائمة يظهر في الأصناف حتى أول فاتورة شراء، ويُستخدم تكلفةً للبيع. امسح السعر والمورد لإزالته.</div>') +
+    '<div class="note">تغيير الاسم أو الكود يُطبَّق على كل فواتير الشراء والمبيعات والجرد.</div><br>' +
+    '<div class="row"><button class="btn grn" onclick="itemEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button></div></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+function itemEditSave(b) {
+  var x = IED, pr = $('#iep').value.trim(), sp = $('#ies').value;
+  if (pr && !sp) { toast('اختر مورد القائمة للسعر', 'err'); return; }
+  busy(b, true);
+  call('webItemEdit', { c: x.code, n: x.name, name: $('#ien').value, code: $('#iec').value, unit: $('#ieu').value, cat: $('#ieg').value, notes: $('#ieo').value, sup: sp, price: pr, cur: $('#iecu').value }).then(function (r) {
+    if (r && r.ok === false) { busy(b, false); toast(r.msg, 'err'); return; }
+    var p = $('#iepop'); if (p) p.remove(); toast('✓ حُفظ الصنف' + (r.n ? ' (' + r.n + ' سجل تحدّث)' : ''), 'ok');
+    SB = null; reboot(function () { if (CUR === 'items') vItems(); });
+  }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
+}
 function itemPop() {
   itemClose();
   var o = document.createElement('div'); o.className = 'dpop'; o.id = 'ipop';
