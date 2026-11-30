@@ -17,6 +17,7 @@ nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px 10px;scrollbar-width:non
 nav button{flex:0 0 auto;background:transparent;color:#d6e6ea;border:0;padding:9px 14px;border-radius:8px;font:inherit;cursor:pointer}
 nav button.on{background:#fff;color:var(--p);font-weight:700}
 main{max-width:1150px;margin:0 auto;padding:18px 14px 60px}
+#subnav{max-width:1150px;margin:0 auto;padding:12px 14px 0}#subnav .ui-seg{display:flex;width:100%;box-sizing:border-box;flex-wrap:nowrap;overflow-x:auto}#subnav .ui-seg button{flex:1;white-space:nowrap}#subnav+main{padding-top:10px}
 /* الكمبيوتر فقط (شاشة عريضة + فأرة): مساحة عمل أعرض */
 @media (min-width:1200px) and (hover:hover) and (pointer:fine){main{max-width:1560px;padding-left:24px;padding-right:24px}}
 h2{margin:4px 0 14px;font-size:20px;color:var(--p)}
@@ -97,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.9';
+window.APP_VER = '1.10';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -998,6 +999,21 @@ function go(p) {
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   window.scrollTo(0, 0);
   ({ dash, entry, accts, stmt, month, year, aging, match, rcpt, price, cmp, sett, logp, arch })[p]();
+  subNav(p);
+}
+/* تجميع الأقسام (1.10): 6 أزرار في الشريط السفلي، وداخل كل مجموعة أزرار فرعية أعلى الصفحة */
+var GRP = [['الرئيسية', 'home', ['dash']], ['إدخال', 'plus', ['entry', 'rcpt']], ['الحسابات', 'users', ['accts', 'stmt', 'match']],
+  ['التقارير', 'chart', ['month', 'year', 'aging']], ['الأسعار', 'tag', ['price', 'cmp']], ['المزيد', 'gear', ['sett', 'arch', 'logp']]];
+function grpPages(g) { return g[2].filter(p => document.querySelector(`#nav button[data-p='${p}']`)); }
+function grpOf(p) { return GRP.find(g => g[2].includes(p)); }
+function navLbl(p) { const b = document.querySelector(`#nav button[data-p='${p}']`); return b ? b.textContent.trim() : p; }
+function subNav(p) {
+  let d = document.getElementById('subnav');
+  if (!d) { d = document.createElement('div'); d.id = 'subnav'; d.className = 'noprint'; document.getElementById('view').before(d); }
+  const g = grpOf(p), ps = g ? grpPages(g) : [];
+  if (ps.length < 2) { d.innerHTML = ''; d.style.display = 'none'; return; }
+  d.style.display = '';
+  d.innerHTML = '<div class="ui-seg">' + ps.map(x => `<button class="${x === p ? 'on' : ''}" onclick="go('${x}')">${esc(navLbl(x))}</button>`).join('') + '</div>';
 }
 
 window.addEventListener('beforeprint', () => document.querySelectorAll('details.pp').forEach(d => d.open = true));
@@ -1692,13 +1708,13 @@ onDom(function () { tblCards(); zebraCards(); });
     var CFG = {
         color: '#0f4c5c',
         nav: function () {
-            var ICO = { dash: 'home', entry: 'plus', accts: 'users', search: 'search', stmt: 'list', month: 'cal', year: 'chart', aging: 'cal', match: 'check', rcpt: 'inv', price: 'tag', cmp: 'chart', sett: 'gear', logp: 'list', arch: 'archive' };
-            return Array.prototype.map.call(document.querySelectorAll('#nav button[data-p]'), function (b) { return [b.dataset.p, b.textContent.trim(), ICO[b.dataset.p] || 'list']; });
+            /* مجموعات الأقسام (GRP): مفتاح الزر = أول صفحة متاحة في المجموعة */
+            return (W.GRP || []).map(function (g) { var ps = W.grpPages(g); return ps.length ? [ps[0], g[0], g[1]] : null; }).filter(Boolean);
         },
         navKey: function () { return 'n' + document.querySelectorAll('#nav button[data-p]').length; },
-        scroll: true,
+        scroll: false,
         cur: function () { var S = g('S'); return S ? S.page : ''; },
-        is: function (k, c) { return k === c; },
+        is: function (k, c) { var G = W.grpOf && W.grpOf(c); return G ? W.grpPages(G)[0] === k : k === c; },
         open: function (k) { if (k === 'more')
             return moreSheet(); W.go(k); },
         entry: ['entry'],
