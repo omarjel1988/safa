@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.9';
+window.APP_VER = '3.10';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -406,7 +406,7 @@ function doPLog(off) {
 function vItems() {
   $('#view').innerHTML =
     '<div class="row" style="margin-bottom:12px">' + (can('items', 'a') ? '<button class="btn grn" onclick="itemPop()">＋ إضافة صنف</button>' : '') +
-    (can('items', 'e') ? '<button class="btn sec" id="afill" onclick="fillCodes()">ترقيم الأصناف التي بلا كود</button><button class="btn sec" id="aicat" onclick="aiCat()">🤖 تصنيف الأصناف تلقائيًا</button><button class="btn sec" onclick="mergePop()">🔗 دمج صنفين متكررين</button>' : '') + '</div>' +
+    (can('items', 'e') ? '<button class="btn sec" id="afill" onclick="fillCodes()">ترقيم الأصناف التي بلا كود</button><button class="btn sec" id="aicat" onclick="aiCat()">🤖 تصنيف الأصناف تلقائيًا</button><button class="btn sec" onclick="mergePop()">🔗 دمج صنفين متكررين</button>' : '') + (can('items', 'a') ? '<button class="btn sec" onclick="listImportPop()">📥 استيراد قائمة أسعار مورد</button>' : '') + '</div>' +
     '<div class="card"><div class="itf"><div class="f"><label class="vsl">المورد</label><select id="itsup" onchange="try{localStorage.setItem(\'safa_items_sup\',this.value)}catch(e){}renderItems()">' + supOpts(itSupSaved(), 'كل الموردين') + '</select></div>' +
     '<div class="f"><label>التصنيف</label><select id="itcat" onchange="renderItems()"><option value="">كل التصنيفات</option></select></div>' +
     '<div class="f"><label>بحث في الأصناف</label><input id="iq" autocomplete="off" oninput="renderItems()"></div></div></div><div id="itl"><div class="muted">جارٍ التحميل…</div></div>';
@@ -433,7 +433,7 @@ function renderItems() {
   function alt(i) { return (i.alt || []).map(function (x) { var c = x.cur || (B.set && B.set.base) || ''; return '💱 بالـ' + esc(c) + ': آخر ' + money(x.last, c) + ' · أقل ' + money(x.min, c) + ' · أعلى ' + money(x.max, c) + ' · متوسط ' + money(x.avg, c) + ' (' + x.n + ' مرة، ' + esc(x.date) + ' — ' + esc(x.sup) + ')'; }); }
   $('#itl').innerHTML = '<div class="itbl">' + tbl(['كود الصنف', 'اسم الصنف', 'الوحدة', 'التصنيف', 'ملاحظات', 'آخر سعر شراء', 'أقل سعر', 'أعلى سعر', 'متوسط السعر', 'مرات الشراء', 'تاريخ آخر شراء', 'آخر مورد'],
     a.map(function (i) {
-      return '<tr>' + td(esc(i.code)) + td(esc(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(esc(i.date)) + td(esc(i.sup)) + '</tr>';
+      return '<tr>' + td(esc(i.code)) + td(esc(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(esc(i.date)) + td(esc(i.sup)) + '</tr>';
     })) + '</div><div class="icards">' + a.map(function (i) {
       function pc(l, v) { return '<div><small>' + l + '</small><span>' + (pr(v, i.cur) || '—') + '</span></div>'; }
       var m = [];
@@ -443,7 +443,7 @@ function renderItems() {
       if (i.sup) m.push('🏪 ' + esc(i.sup));
       if (i.date) m.push('📅 ' + esc(i.date));
       return '<div class="icard"><div class="ih"><b>' + esc(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
-        '<div class="ip">' + pc('آخر سعر', i.last) + pc('أقل', i.min) + pc('أعلى', i.max) + pc('متوسط', i.avg) + '</div>' +
+        '<div class="ip">' + pc(i.lp ? 'سعر القائمة' : 'آخر سعر', i.last) + pc('أقل', i.min) + pc('أعلى', i.max) + pc('متوسط', i.avg) + '</div>' +
         (m.length ? '<div class="im">' + m.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
         alt(i).map(function (x) { return '<div class="in">' + x + '</div>'; }).join('') +
         (i.notes ? '<div class="in">📝 ' + esc(i.notes) + '</div>' : '') + '</div>';
@@ -535,6 +535,56 @@ function mergeDo(b) {
     RT.kdel && RT.kdel('pos_sb'); SB = null; if (CUR === 'items') loadItems(); if (CUR === 'sprice') vSPrice();
   }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
+/* ===== قائمة أسعار المورد (3.10) ===== */
+function lpCurOpts(v) { var b = (B.set && B.set.base) || 'دولار'; return '<option value="">' + esc(b) + '</option>' + ((B.set && B.set.curs) || []).map(function (c) { return '<option' + (c.code === v ? ' selected' : '') + '>' + esc(c.code) + '</option>'; }).join(''); }
+var LPI = null;
+function listImportPop() {
+  var o = document.createElement('div'); o.className = 'dpop'; o.id = 'lppop'; LPI = { rows: [] };
+  o.innerHTML = '<div class="dbox" style="max-width:820px"><div class="dhd" style="background:linear-gradient(135deg,var(--c,#1F4E79),#2E6DA4)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>📥 استيراد قائمة أسعار مورد</b><span style="min-width:40px"></span></div><div class="dbd">' +
+    '<div class="grid"><div class="f"><label>المورد</label><select id="lpsup">' + supOpts('', '— اختر —') + '</select></div><div class="f"><label>عملة الأسعار</label><select id="lpcur">' + lpCurOpts('') + '</select></div></div>' +
+    '<div class="row" style="margin-top:10px"><button class="btn" onclick="$(\'#lpfile\').click()">📄 ملف (Excel، PDF، صورة)</button><input type="file" id="lpfile" accept=".xlsx,.xls,.csv,application/pdf,image/*" style="display:none" onchange="lpRead(this.files[0])"></div>' +
+    '<div class="f" style="margin-top:10px"><label>أو الصق القائمة هنا <small>(من Excel أو واتساب: الكود، الاسم، الوحدة، السعر)</small></label><textarea id="lptxt" rows="4" style="width:100%"></textarea></div>' +
+    '<div class="row"><button class="btn sec" onclick="lpRead(null)">قراءة النص</button></div><div id="lpst" class="note"></div><div id="lppv"></div></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+var LP_PROMPT = 'هذه قائمة أصناف وأسعار من مورد مكتبة وقرطاسية (Excel أو PDF أو صورة أو نص). استخرج كل صنف بدقة كما هو مكتوب دون ترجمة: الكود (كود المورد إن وُجد)، الاسم الكامل، الوحدة (طرد، علبة، دزينة، قطعة… إن وُجدت)، وسعر الشراء رقمًا فقط. تجاهل العناوين والمجاميع. أعد JSON فقط: {"items":[{"code":"","name":"","unit":"","price":0}]}';
+function lpRead(f) {
+  var st = $('#lpst'), txt = $('#lptxt').value.trim();
+  if (!f && !txt) { toast('اختر ملفًا أو الصق القائمة', 'err'); return; }
+  st.innerHTML = '<span class="spin"></span> جارٍ قراءة القائمة…';
+  (f ? stPart(f) : Promise.resolve({ text: txt })).then(function (part) {
+    return aiGen(part.text != null ? LP_PROMPT + '\n\nالقائمة:\n' + part.text : [part, { text: LP_PROMPT }], true);
+  }).then(function (j) {
+    var a = (j && (j.items || j)) || []; if (!Array.isArray(a)) a = [];
+    var byN = {}, byC = {}; (window.ITEMS && ITEMS.length ? ITEMS : B.items || []).forEach(function (x) { byN[aiNorm(x.name)] = x; if (x.code) byC[String(x.code).toLowerCase()] = x; });
+    LPI.rows = a.map(function (r) { var name = String(r.name || '').trim(), code = String(r.code || '').trim(), ex = (code && byC[code.toLowerCase()]) || byN[aiNorm(name)];
+      return { on: !!name, code: code, name: name, unit: String(r.unit || '').trim(), price: stNum(r.price), ex: ex ? ex.name : '' }; }).filter(function (r) { return r.name; });
+    st.innerHTML = LPI.rows.length ? 'وُجد ' + LPI.rows.length + ' صنف — راجعها وعدّل ما يلزم ثم احفظ.' : '<b class="neg">لم أجد أصنافًا في القائمة</b>';
+    lpDraw();
+  }).catch(function (e) { st.innerHTML = '<b class="neg">' + esc(errMsg(e)) + '</b>'; });
+}
+function lpDraw() {
+  var nNew = LPI.rows.filter(function (r) { return r.on && !r.ex; }).length, nUp = LPI.rows.filter(function (r) { return r.on && r.ex; }).length;
+  $('#lppv').innerHTML = LPI.rows.length ? '<div class="lpt">' + LPI.rows.map(function (r, i) {
+    return '<div class="lpr' + (r.on ? '' : ' off') + '"><input type="checkbox"' + (r.on ? ' checked' : '') + ' onchange="LPI.rows[' + i + '].on=this.checked;lpDraw()">' +
+      '<input value="' + esc(r.code) + '" placeholder="الكود" onchange="LPI.rows[' + i + '].code=this.value.trim()"><input value="' + esc(r.name) + '" onchange="LPI.rows[' + i + '].name=this.value.trim()">' +
+      '<input value="' + esc(r.unit) + '" placeholder="الوحدة" onchange="LPI.rows[' + i + '].unit=this.value.trim()"><input inputmode="decimal" value="' + (r.price || '') + '" placeholder="السعر" onchange="LPI.rows[' + i + '].price=num(this.value)">' +
+      '<small>' + (r.ex ? '🔄 موجود: يُحدَّث سعره' + (r.ex !== r.name ? ' («' + esc(r.ex) + '»)' : '') : '➕ جديد') + '</small></div>'; }).join('') + '</div>' +
+    '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="lpSave(this)">حفظ: ' + nNew + ' جديد · ' + nUp + ' تحديث سعر</button></div>' : '';
+}
+function lpSave(b) {
+  var sup = $('#lpsup').value; if (!sup) { toast('اختر المورد', 'err'); return; }
+  var rows = LPI.rows.filter(function (r) { return r.on && r.name; }); if (!rows.length) { toast('لا توجد أصناف محددة', 'err'); return; }
+  busy(b, true);
+  call('webItemsImport', { sup: sup, cur: $('#lpcur').value, rows: rows.map(function (r) { return { code: r.code, name: r.ex || r.name, unit: r.unit, price: r.price }; }) }).then(function (r) {
+    if (r && r.ok === false) { busy(b, false); toast(r.msg, 'err'); return; }
+    var p = $('#lppop'); if (p) p.remove();
+    toast('✓ أُضيف ' + r.added + ' صنف وحُدّث سعر ' + r.updated + (r.notes && r.notes.length ? ' — ' + r.notes.length + ' كود مكرر رُقّم تلقائيًا' : ''), 'ok');
+    reboot(function () { if (CUR === 'items') vItems(); });
+  }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
+}
+document.head.insertAdjacentHTML('beforeend', '<style>.lpt{max-height:50vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;margin-top:10px}.lpr{display:grid;grid-template-columns:28px 110px minmax(0,1fr) 90px 90px;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid var(--bd)}.lpr:first-child{border-top:0}.lpr input:not([type]){min-height:36px;padding:4px 8px}.lpr input[type=checkbox]{width:20px;height:20px;min-height:0}.lpr small{grid-column:2/-1;color:var(--mut);font-size:12px}.lpr.off{opacity:.45}@media(max-width:600px){.lpr{grid-template-columns:28px 1fr 1fr}.lpr input:nth-child(3){grid-column:2/-1}}</style>');
 function itemPop() {
   itemClose();
   var o = document.createElement('div'); o.className = 'dpop'; o.id = 'ipop';
@@ -544,9 +594,12 @@ function itemPop() {
     '<div class="f"><label>كود الصنف <small>(اختياري)</small></label><input id="ac" autocomplete="off" placeholder="تلقائي"></div>' +
     '<div class="f"><label>الوحدة</label><input id="au" autocomplete="off"></div>' +
     '<div class="f"><label>التصنيف</label><input id="ag" autocomplete="off"></div>' +
-    '<div class="f wide"><label>ملاحظات</label><input id="ano" autocomplete="off"></div></div><br>' +
+    '<div class="f wide"><label>ملاحظات</label><input id="ano" autocomplete="off"></div>' +
+    '<div class="f"><label>المورد <small>(اختياري)</small></label><select id="asup">' + supOpts('', '— بدون —') + '</select></div>' +
+    '<div class="f"><label>سعر الشراء <small>(من قائمة المورد)</small></label><input id="apr" inputmode="decimal" autocomplete="off"></div>' +
+    '<div class="f"><label>العملة</label><select id="acur">' + lpCurOpts('') + '</select></div></div><br>' +
     '<div class="row"><button class="btn grn" id="aadd" onclick="addItem()">حفظ الصنف</button><button class="btn sec" onclick="itemClose()">إلغاء</button></div>' +
-    '<div class="note">اترك الكود فارغًا لينشأ تلقائيًا (P0001…)، أو اكتب كودك الخاص. أعمدة الأسعار تُحسب تلقائيًا من السجل.</div></div></div>';
+    '<div class="note">اترك الكود فارغًا لينشأ تلقائيًا (P0001…)، أو اكتب كود المورد. سعر الشراء هنا من قائمة المورد: يظهر في الأصناف حتى أول فاتورة شراء ويُستخدم تكلفةً للبيع، ولا يغيّر المخزون ولا حساب المورد.</div></div></div>';
   o.onclick = function (e) { if (e.target === o) itemClose(); };
   document.body.appendChild(o); document.body.style.overflow = 'hidden';
   document.addEventListener('keydown', itemKey);
@@ -556,7 +609,8 @@ function itemClose() { var p = $('#ipop'); if (p) p.remove(); document.body.styl
 function itemKey(e) { if (e.key === 'Escape') itemClose(); }
 function addItem() {
   var b = $('#aadd'); busy(b, true);
-  call('webAddItem', { name: $('#an').value, code: $('#ac').value, unit: $('#au').value, cat: $('#ag').value, notes: $('#ano').value }).then(function (r) {
+  if ($('#apr').value.trim() && !$('#asup').value) { busy(b, false); toast('اختر المورد لسعر الشراء', 'err'); return; }
+  call('webAddItem', { name: $('#an').value, code: $('#ac').value, unit: $('#au').value, cat: $('#ag').value, notes: $('#ano').value, sup: $('#asup').value, price: $('#apr').value, cur: $('#acur').value }).then(function (r) {
     busy(b, false);
     if (!r.ok) { toast(r.msg, 'err'); return; }
     toast(r.msg, 'ok');
@@ -1567,9 +1621,9 @@ function aiGen(prompt, json) {
       function one(t) {
         if (i >= models.length) return Promise.reject(new Error('خدمة الذكاء الاصطناعي مزدحمة الآن، حاول بعد دقيقة' + (last ? ' (' + last + ')' : '')));
         var m = models[i], gc = { temperature: json ? 0 : 0.4 };
-        if (json) gc.responseMimeType = 'application/json';
+        if (json) { gc.responseMimeType = 'application/json'; gc.maxOutputTokens = 65536; }
         if (/gemini-[3-9]/.test(m)) gc.thinkingConfig = { thinkingLevel: 'low' };
-        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: gc }) })
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ role: 'user', parts: Array.isArray(prompt) ? prompt : [{ text: prompt }] }], generationConfig: gc }) })
           .then(function (r) { return r.json().then(function (j) { return { code: r.status, j: j }; }); })
           .then(function (x) {
             if (x.code === 200) {
