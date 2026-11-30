@@ -420,13 +420,28 @@
   function arm() { if (!live() || DEPTH > 0 || LEAVING) return; push(); }
   function navPush() { if (!live() || LEAVING) return; push(); }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { W.addEventListener(t, arm, true); });
+  /* كل نافذة منبثقة تُفتح تضيف خانة رجوع، فيغلقها زر الرجوع دون أن يخرج من الصفحة */
+  var OVSEL = '.ui-sheet,.dpop,#dpop,#aikey,#rmenu,.scan,#rt-exit';
+  function topOv() { var a = document.querySelectorAll(OVSEL); return a.length ? a[a.length - 1] : null; }
+  function hookOv() { /* نافذة يومية غدق #ov تُظهَر وتُخفى بالـ style */
+    var g = document.getElementById('ov'); if (!g || g._rt) return; g._rt = 1; var was = false;
+    new MutationObserver(function () { var on = g.style.display && g.style.display !== 'none'; if (on && !was) navPush(); was = !!on; }).observe(g, { attributes: true, attributeFilter: ['style'] });
+  }
+  function watchOv() {
+    hookOv();
+    new MutationObserver(function (ms) {
+      ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) { var n = m.addedNodes[i]; if (n.nodeType === 1 && n.id !== 'rt-exit' && n.matches && n.matches(OVSEL)) navPush(); } });
+      hookOv();
+    }).observe(document.body, { childList: true });
+  }
+  if (document.body) watchOv(); else document.addEventListener('DOMContentLoaded', watchOv);
   W.addEventListener('popstate', function () {
     if (LEAVING) { if (LEAVE2) { LEAVE2 = false; history.back(); setTimeout(function () { try { window.close(); } catch (e) { /* */ } }, 300); } return; }
     if (!live() || !document.body) return;
     if (DEPTH > 0) DEPTH--;
-    /* نافذة مفتوحة: الرجوع يغلقها */
-    var ov = document.querySelector('.ui-sheet,#dpop,#aikey,#rt-exit');
-    if (ov) { ov.remove(); document.body.style.overflow = ''; return; }
+    /* نافذة مفتوحة: الرجوع يغلق أعلاها (كل النوافذ المنبثقة .dpop والماسح والقوائم) */
+    var ov = topOv();
+    if (ov) { if (ov.id === 'scan' && typeof W.scanClose === 'function') W.scanClose(); else ov.remove(); if (!topOv()) document.body.style.overflow = ''; if (ov.id === 'rt-exit') arm(); return; }
     /* نافذة يومية غدق (قيد جديد، تعديل، حذف…) */
     var gov = document.getElementById('ov');
     if (gov && getComputedStyle(gov).display !== 'none') { if (typeof W.closeM === 'function') W.closeM(); else gov.style.display = 'none'; return; }
