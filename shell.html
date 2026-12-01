@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.13';
+window.APP_VER = '3.14';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1847,8 +1847,8 @@ var XTITLE = { settings: 'الإعدادات', gsearch: 'البحث الشامل
    البيانات: webSalesBoot (محفوظة في الجهاز «pos_sb» وتُحدَّث في الخلفية). الفاتورة تُحفظ بـ webSaleSave بمعرّف من الجهاز
    (صندوق الإرسال في core.js يرسلها عند عودة الاتصال، والخادم يتجاهل المكرر). الترقيم لكل جهاز: «A7-0001».
    الباركود المجهول يُربط مرة واحدة بالصنف (webItemBarcode) ويُحفظ في الجهاز فورًا «safa_pos_bcl». */
-SECTIONS.b = { title: 'المبيعات', tabs: [['pos', 'بيع'], ['sinv', 'فواتير البيع'], ['stock', 'المخزون'], ['srep', 'التقارير'], ['sprice', 'الأسعار والباركود']] };
-VIEW_SEC.pos = 'b'; VIEW_SEC.sinv = 'b'; VIEW_SEC.stock = 'b'; VIEW_SEC.srep = 'b'; TAB_PERM.srep = ['sales', 'v']; VIEW_SEC.sprice = 'b';
+SECTIONS.b = { title: 'المبيعات', tabs: [['pos', 'بيع'], ['sinv', 'فواتير البيع'], ['stock', 'المخزون'], ['shelf', 'الرفوف 3D'], ['srep', 'التقارير'], ['sprice', 'الأسعار والباركود']] };
+VIEW_SEC.pos = 'b'; VIEW_SEC.sinv = 'b'; VIEW_SEC.stock = 'b'; VIEW_SEC.shelf = 'b'; TAB_PERM.shelf = ['sales', 'v']; VIEW_SEC.srep = 'b'; TAB_PERM.srep = ['sales', 'v']; VIEW_SEC.sprice = 'b';
 TAB_PERM.pos = ['sales', 'a']; TAB_PERM.sinv = ['sales', 'v']; TAB_PERM.stock = ['sales', 'v']; TAB_PERM.sprice = ['sales', 'e'];
 ICON.b = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5V3h2M19 3h2v2M21 19v2h-2M5 21H3v-2"/><path d="M7 7v10M10 7v10M13 7v10M16 7v7M17 17h.01"/></svg>';
 document.head.insertAdjacentHTML('beforeend', '<style>' +
@@ -2395,7 +2395,7 @@ function cntSave(b) {
     x.mn = num(mi.value) || 0;
     call('webItemSaleSet', { c: x.c, n: x.n, mn: mi.value.trim() }).catch(function (e) { toast(errMsg(e), 'err'); });
   }
-  if (CUR === 'pos') posLines(); if (CUR === 'stock') stDraw();
+  if (CUR === 'pos') posLines(); if (CUR === 'stock') stDraw(); if (CUR === 'shelf' && SH && SH.sel >= 0) { shRedraw(); shPick(SH.sel); }
   if (C.opt.next) setTimeout(C.opt.next, 200); else if (C.opt.again) setTimeout(C.opt.again, 350);
 }
 /* صفحة المخزون */
@@ -2429,6 +2429,180 @@ function stDraw() {
       (x.ct ? '<span>آخر جرد ' + new Date(x.ct).toLocaleDateString('en-CA') + '</span>' : '') + (SB.money && x.st > 0 && x.cost ? '<span>القيمة ' + ls0(x.st * x.cost) + '</span>' : '') + '</div></div>';
   }).join('') + (L.length > 250 ? '<div class="muted">… اكتب في البحث لتضييق القائمة</div>' : '') : '<div class="muted">' + (f === 'low' ? 'لا توجد أصناف أوشكت على النفاد (حدد «حد التنبيه» للأصناف من نافذة الجرد)' : 'لا توجد أصناف') + '</div>';
 }
+/* ---------- رفوف 3D (3.14): كشك رفوف تفاعلي — كل وجه صفحة من تصنيف، الصندوق صنف، ارتفاعه المخزون ----------
+   للحذف: احذف هذا الجزء وتبويب shelf من SECTIONS.b وسطر VIEW_SEC/TAB_PERM و shelf في go() وسطر cntPop */
+var SH = null, SHN = 24, SHC = 6, SHUW = SHC * 74 + 30, SHD = 86, SHRH = 104, SHFL = 210, SHMX = 82;
+function shMd(a, n) { return ((a % n) + n) % n; }
+function shCss() {
+  if ($('#shcss')) return;
+  var s = document.createElement('style'); s.id = 'shcss';
+  s.textContent = '.sh3{background:radial-gradient(120% 80% at 50% 30%,#4a1828,#1c0a11);border-radius:16px;color:#fbeff2;padding:10px 0 12px;overflow:hidden;position:relative;user-select:none;-webkit-user-select:none}' +
+    '.shk{display:flex;gap:8px;padding:0 12px;overflow-x:auto;scrollbar-width:none}.shk::-webkit-scrollbar{display:none}.shk div{flex:1 0 auto}.shk div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:5px 10px;cursor:pointer}.shk b{display:block;font-size:19px;line-height:1.3;white-space:nowrap}.shk span{font-size:12px;color:#d6b9c2}' +
+    '.shst{position:relative;height:min(62vh,600px);min-height:340px;perspective:1300px;perspective-origin:50% 35%;touch-action:none;cursor:grab;overflow:hidden}.shw{position:absolute;left:50%;top:52%;transform-style:preserve-3d}.shw.an{transition:transform .8s cubic-bezier(.2,.8,.2,1)}' +
+    '.sh3 .cb,.sh3 .shu,.sh3 .shb{position:absolute;transform-style:preserve-3d}.sh3 .f{position:absolute}.shfl{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,220,180,.18),rgba(255,220,180,.04) 70%,transparent)}' +
+    '.shb{transition:opacity .3s}.shb .f{border:1px solid rgba(0,0,0,.18)}.shb .fr{display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;color:#fff;font-weight:800;font-size:13px;text-shadow:0 1px 2px rgba(0,0,0,.45);overflow:hidden}' +
+    '.shb.gh .f{background:transparent!important;border:1.5px dashed rgba(255,150,150,.75)}.shb.gh .fr{color:#ffb0b2;text-shadow:none}.shb.nc .f{background:rgba(255,255,255,.08)!important;border:1.5px dashed rgba(220,220,235,.5)}.shb.nc .fr{color:#ddd;text-shadow:none}' +
+    '.shb.dim{opacity:.13}.shb.sel .f{box-shadow:0 0 0 2px #fff inset}' +
+    '.shsg .f:not(.fr){display:none}.shsg .fr{backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:22px;white-space:nowrap;overflow:hidden;padding:0 8px}' +
+    '.shar{position:absolute;top:44%;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.3);color:#fff;font-size:24px;line-height:1}' +
+    '.shh{position:absolute;bottom:6px;width:100%;text-align:center;font-size:12px;color:#d6b9c2;pointer-events:none}' +
+    '.shbar{display:flex;gap:8px;align-items:center;padding:8px 12px 0;overflow-x:auto;scrollbar-width:none}.shbar::-webkit-scrollbar{display:none}' +
+    '.shchip{flex:none;font:inherit;font-weight:700;font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fbeff2;white-space:nowrap;cursor:pointer}.shchip.on{background:#fbeff2;color:#3a1220}' +
+    '#shq{flex:1;min-width:150px;font:inherit;font-size:16px;min-height:40px;border-radius:20px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:#fbeff2;padding:0 14px}#shq::placeholder{color:#d6b9c2}' +
+    '.shcard{position:fixed;left:50%;bottom:calc(var(--ui-nh,0px) + 12px);transform:translate(-50%,160%);width:min(460px,calc(100% - 20px));background:#fff;color:#2a1018;border-radius:16px;padding:12px 14px;box-shadow:0 18px 44px rgba(0,0,0,.45);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:50}.shcard.on{transform:translate(-50%,0)}' +
+    '.shcard h3{margin:0 0 2px 44px;font-size:18px;line-height:1.35}.shcard .sub{font-size:13px;color:#7a5a64}.shcard .x{position:absolute;top:8px;left:8px;width:38px;height:38px;border:0;border-radius:10px;background:#f3e8eb;font-size:16px}' +
+    '.shg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.shg div{background:#f8f1f3;border-radius:10px;padding:5px 9px}.shg span{display:block;font-size:12px;color:#7a5a64}.shg b{white-space:nowrap;font-size:15px}' +
+    '.shm{height:8px;border-radius:5px;background:#f0e2e6;margin-top:10px;overflow:hidden}.shm i{display:block;height:100%}' +
+    '@media(prefers-reduced-motion:reduce){.shw.an,.shcard{transition:none}}';
+  document.head.appendChild(s);
+}
+function vShelf() {
+  shCss();
+  $('#view').innerHTML = '<div class="sh3"><div class="shk" id="shk"><div><span class="spin"></span> جارٍ التحميل…</div></div>' +
+    '<div class="shst" id="shst"><div class="shw" id="shw"></div><button class="shar" style="right:8px" onclick="shStep(-1)">›</button><button class="shar" style="left:8px" onclick="shStep(1)">‹</button><div class="shh">اسحب للتدوير · قرّب بإصبعين · اضغط على صندوق</div></div>' +
+    '<div class="shbar" id="shc"></div><div class="shbar"><span id="shf" style="display:flex;gap:8px"></span><input id="shq" type="search" placeholder="ابحث عن صنف…" autocomplete="off" oninput="shFind()"><button class="shchip" id="shsp" onclick="shSpin()">⟳ دوران</button></div>' +
+    '<div class="shcard" id="shcard"></div></div>';
+  SH = { ry: 0, rx: 10, z: 1, P: 0, F: 'all', spin: false, shown: [], sel: -1, pt: {} };
+  shInput();
+  sbLoad(function () { if (CUR === 'shelf') shBuild(); }, true).catch(function (e) { if (SB && CUR === 'shelf') shBuild(); else $('#shk').innerHTML = '<div>' + esc(errMsg(e)) + '</div>'; });
+}
+function shSt(x) { return x.st === null || x.st === undefined ? 'nc' : x.st <= 0 ? 'out' : stLow(x) ? 'low' : 'ok'; }
+function shHit(x) {
+  var q = ($('#shq') || {}).value || '', f = SH.F, s = shSt(x);
+  if (f !== 'all' && s !== f) return false;
+  q = q.trim(); return !q || String(x.n).indexOf(q) >= 0 || String(x.c).indexOf(q) >= 0;
+}
+function shBuild() {
+  var g = {}, NC = 'بدون تصنيف';
+  SH.ix = new Map(); SB.items.forEach(function (x, i) { SH.ix.set(x, i); var k = x.cat || NC; (g[k] = g[k] || []).push(x); });
+  var cats = Object.keys(g).sort(function (a, b) { return a === NC ? 1 : b === NC ? -1 : g[b].length - g[a].length; }), pages = [];
+  cats.forEach(function (k) {
+    var L = g[k].sort(function (a, b) { return String(a.n).localeCompare(String(b.n), 'ar'); }), np = Math.ceil(L.length / SHN);
+    for (var p = 0; p < np; p++) pages.push({ cat: k, p: p, np: np, items: L.slice(p * SHN, p * SHN + SHN) });
+  });
+  SH.pages = pages; SH.cats = cats; SH.shown = [];
+  var w = $('#shw'); if (!w) return;
+  w.innerHTML = '<div class="shfl" style="width:1100px;height:1100px;left:-550px;top:-550px;transform:translateY(' + (SHFL + 10) + 'px) rotateX(90deg)"></div>' + [0, 1, 2, 3].map(function (f) { return '<div class="shu" id="shu' + f + '"></div>'; }).join('');
+  shKpi(); shFlt(); shRender(); shCam();
+}
+function shKpi() {
+  var I = SB.items, cn = I.filter(function (x) { return x.st !== null && x.st !== undefined; }), val = 0;
+  cn.forEach(function (x) { if (x.st > 0 && x.cost) val += x.st * x.cost; });
+  var k = function (v, t, c, f) { return '<div onclick="SH.F=\'' + f + '\';shFlt();shRedraw(1)"><b style="color:' + c + '">' + v + '</b><span>' + t + '</span></div>'; };
+  $('#shk').innerHTML = k(I.length, 'صنف', '#fbeff2', 'all') + k(I.filter(stLow).length, 'أوشك على النفاد', '#f0a23a', 'low') + k(cn.filter(function (x) { return x.st <= 0; }).length, 'نفد', '#ff6b70', 'out') +
+    k(I.length - cn.length, 'لم يُجرد', '#c9c3d6', 'nc') + (SB.money ? '<div><b>' + ls0(val) + '</b><span>قيمة المخزون</span></div>' : '');
+}
+function shFlt() {
+  $('#shf').innerHTML = [['all', 'الكل'], ['low', 'أوشك على النفاد'], ['out', 'نفد'], ['nc', 'لم يُجرد']].map(function (f) { return '<button class="shchip' + (SH.F === f[0] ? ' on' : '') + '" onclick="SH.F=\'' + f[0] + '\';shFlt();shRedraw(1)">' + f[1] + '</button>'; }).join('');
+}
+function shChips() {
+  var cur = SH.pages.length ? SH.pages[shMd(SH.P, SH.pages.length)].cat : '';
+  var c = $('#shc'); if (!c) return;
+  c.innerHTML = SH.cats.map(function (k, i) { return '<button class="shchip' + (k === cur ? ' on' : '') + '" onclick="shGoCat(' + i + ')">' + esc(k) + '</button>'; }).join('');
+  var on = $('.shchip.on', c); if (on && on.scrollIntoView && shChips.last !== cur) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  shChips.last = cur;
+}
+function shShade(hex, k) { var n = parseInt(hex.slice(1), 16), f = function (c) { return Math.max(0, Math.min(255, Math.round(c * k))); }; return 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; }
+function shCub(w, h, d, x, y, z, col, o) {
+  o = o || {};
+  var F = [['fr', w, h, 'translateZ(' + d / 2 + 'px)', 1], ['tp', w, d, 'rotateX(90deg) translateZ(' + h / 2 + 'px)', 1.22], ['rt', d, h, 'rotateY(90deg) translateZ(' + w / 2 + 'px)', .78], ['lt', d, h, 'rotateY(-90deg) translateZ(' + w / 2 + 'px)', .78]];
+  if (o.back) F.push(['bk', w, h, 'rotateY(180deg) translateZ(' + d / 2 + 'px)', .6]);
+  return '<div class="cb ' + (o.cls || '') + '" style="transform:translate3d(' + x + 'px,' + y + 'px,' + z + 'px)">' + F.map(function (f) {
+    return '<div class="f ' + f[0] + '" style="width:' + f[1] + 'px;height:' + f[2] + 'px;left:' + (-f[1] / 2) + 'px;top:' + (-f[2] / 2) + 'px;transform:' + f[3] + ';background:' + shShade(col, f[4]) + '">' + (f[0] === 'fr' ? o.txt || '' : '') + '</div>';
+  }).join('') + '</div>';
+}
+var SHCOL = ['#6d5dfc', '#1f9bd1', '#e0567a', '#c98a2b', '#2a9d8f', '#8e5cc4', '#d16b2f', '#3b7dd8'];
+function shUnit(pg) {
+  var top = SHFL - 4 * SHRH, H = SHFL - top + 10, h = shCub(SHUW, H, 8, 0, top + H / 2 - 10, -SHD / 2, '#8a5a32', { back: 1 });
+  [-1, 1].forEach(function (s) { h += shCub(12, H, SHD, s * (SHUW / 2 - 6), top + H / 2 - 10, 0, '#b8834c'); });
+  for (var r = 0; r <= 4; r++) h += shCub(SHUW, 10, SHD, 0, SHFL - r * SHRH + 5, 0, '#d9a46a');
+  if (!pg) return h;
+  h += shCub(SHUW - 40, 46, 10, 0, top - 40, 6, SHCOL[SH.cats.indexOf(pg.cat) % SHCOL.length], { cls: 'shsg', txt: esc(pg.cat) + (pg.np > 1 ? ' <small style="opacity:.8;margin-inline-start:6px">' + (pg.p + 1) + '/' + pg.np + '</small>' : '') });
+  var mx = 1; pg.items.forEach(function (x) { if (x.st > mx) mx = x.st; });
+  pg.items.forEach(function (x, k) {
+    var row = Math.floor(k / SHC), col = k % SHC, s = shSt(x), i = SH.ix.get(x), sel = i === SH.sel;
+    var bh = s === 'out' || s === 'nc' ? 14 : 18 + (SHMX - 18) * Math.min(1, x.st / mx), bx = ((SHC - 1) / 2 - col) * 74, by = SHFL - row * SHRH - bh / 2;
+    var col_ = { ok: '#2fae6b', low: '#f0a23a', out: '#e5484d', nc: '#9aa0b4' }[s];
+    var t = s === 'out' ? 'نفد' : s === 'nc' ? '؟' : ls0(x.st);
+    h += '<div class="shb' + (s === 'out' ? ' gh' : s === 'nc' ? ' nc' : '') + (shHit(x) ? '' : ' dim') + (sel ? ' sel' : '') + '" data-i="' + i + '" style="transform:translate3d(' + bx + 'px,' + (sel ? -12 : 0) + 'px,' + (SHD / 2 - 32) + 'px)">' + shCub(58, bh, 56, 0, by, 0, col_, { txt: t }) + '</div>';
+  });
+  return h;
+}
+function shRender() {
+  var n = SH.pages.length;
+  for (var f = 0; f < 4; f++) {
+    var u = $('#shu' + f); if (!u) return;
+    var d = shMd(f - SH.P, 4), off = d === 3 ? -1 : d, pi = n ? shMd(SH.P + off, n) : -1;
+    if (SH.shown[f] === pi) continue; SH.shown[f] = pi;
+    u.style.transform = 'rotateY(' + (f * 90) + 'deg) translateZ(' + (SHUW / 2 + SHD / 2) + 'px)';
+    u.innerHTML = shUnit(pi >= 0 ? SH.pages[pi] : null);
+  }
+  shChips();
+}
+function shRedraw(jump) {
+  if (!SH || !SH.pages) return; SH.shown = []; shKpi();
+  if (jump) { var n = SH.pages.length; for (var k = 0; k < n; k++) { var pi = shMd(SH.P + k, n); if (SH.pages[pi].items.some(shHit)) { if (k) shTo(SH.P + k); break; } } }
+  shRender();
+}
+function shCam() {
+  var st = $('#shst'), w = $('#shw'); if (!st || !w) return;
+  var b = Math.min(st.clientWidth / 880, st.clientHeight / 1000, 1);
+  w.style.transform = 'scale(' + (b * SH.z) + ') rotateX(' + (-SH.rx) + 'deg) rotateY(' + (SH.ry - 24) + 'deg) translateY(-10px)';
+}
+function shTo(P) {
+  var w = $('#shw'); SH.P = P; SH.ry = -P * 90; if (w) { w.classList.add('an'); clearTimeout(shTo.t); shTo.t = setTimeout(function () { w.classList.remove('an'); }, 850); }
+  shRender(); shCam();
+}
+function shStep(d) { SH.spin = false; $('#shsp').classList.remove('on'); shTo(Math.round(-SH.ry / 90) + d); }
+function shGoCat(ci) {
+  var n = SH.pages.length, pi = -1; SH.pages.some(function (p, i) { if (p.cat === SH.cats[ci]) { pi = i; return true; } }); if (pi < 0) return;
+  var dl = shMd(pi - SH.P, n); if (dl > n / 2) dl -= n; SH.spin = false; $('#shsp').classList.remove('on'); shTo(SH.P + dl);
+}
+function shFind() { clearTimeout(shFind.t); shFind.t = setTimeout(function () { shRedraw(1); }, 250); }
+function shSpin() { SH.spin = !SH.spin; $('#shsp').classList.toggle('on', SH.spin); if (SH.spin) shLoop(); }
+function shLoop() {
+  if (!SH || !SH.spin || CUR !== 'shelf' || !$('#shw')) return;
+  if (!Object.keys(SH.pt).length) { SH.ry -= .2; var np = Math.round(-SH.ry / 90); if (np !== SH.P) { SH.P = np; shRender(); } shCam(); }
+  requestAnimationFrame(shLoop);
+}
+function shInput() {
+  var st = $('#shst'), P = SH.pt, moved = 0, p0 = 0, z0 = 1;
+  if (window.ResizeObserver) new ResizeObserver(shCam).observe(st);
+  st.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.shar')) return;
+    try { st.setPointerCapture(e.pointerId); } catch (er) { }
+    P[e.pointerId] = [e.clientX, e.clientY]; moved = 0;
+    var v = Object.keys(P).map(function (k) { return P[k]; }); if (v.length === 2) { p0 = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); z0 = SH.z; }
+  });
+  st.addEventListener('pointermove', function (e) {
+    var p = P[e.pointerId]; if (!p) return; var dx = e.clientX - p[0], dy = e.clientY - p[1]; P[e.pointerId] = [e.clientX, e.clientY];
+    var v = Object.keys(P).map(function (k) { return P[k]; });
+    if (v.length === 2) { SH.z = Math.max(.5, Math.min(2.8, z0 * Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) / (p0 || 1))); moved = 99; }
+    else { moved += Math.abs(dx) + Math.abs(dy); SH.ry -= dx * .45; SH.rx = Math.max(-4, Math.min(42, SH.rx + dy * .3)); var np = Math.round(-SH.ry / 90); if (np !== SH.P) { SH.P = np; shRender(); } }
+    shCam();
+  });
+  function up(e) {
+    if (!P[e.pointerId]) return; delete P[e.pointerId];
+    if (e.type === 'pointerup' && moved < 8) { var el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('.shb'); if (b) shPick(+b.dataset.i); }
+    else if (!Object.keys(P).length && !SH.spin && moved >= 8) shTo(Math.round(-SH.ry / 90));
+  }
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('wheel', function (e) { e.preventDefault(); SH.z = Math.max(.5, Math.min(2.8, SH.z * (e.deltaY < 0 ? 1.08 : .93))); shCam(); }, { passive: false });
+}
+function shPick(i) {
+  var x = SB.items[i]; if (!x) return; SH.sel = i; SH.shown = []; shRender();
+  var s = shSt(x), c = { ok: '#2E7D32', low: '#E65100', out: '#C62828', nc: '#8796A5' }[s], mx = Math.max(x.mn * 3 || 0, x.st || 0, 1);
+  var cell = function (t, v) { return '<div><span>' + t + '</span><b>' + v + '</b></div>'; };
+  $('#shcard').innerHTML = '<button class="x" onclick="shUnpick()">✕</button><h3>' + esc(x.n) + spLink(x.n) + '</h3>' +
+    '<div class="sub">' + esc(x.cat || 'بدون تصنيف') + ' · ' + esc(x.c) + ' · <b style="color:' + c + '">' + { ok: 'متوفر', low: 'أوشك على النفاد', out: 'نفد', nc: 'لم يُجرد بعد' }[s] + '</b></div>' +
+    (s !== 'nc' ? '<div class="shm"><i style="width:' + Math.max(0, Math.min(100, (x.st || 0) / mx * 100)) + '%;background:' + c + '"></i></div>' : '') +
+    '<div class="shg">' + cell('المخزون', s === 'nc' ? '—' : ls0(x.st) + ' <small>قطعة</small>') + cell('سعر البيع', x.sp ? ls0(x.sp) : '—') +
+    (SB.money && x.cost ? cell('التكلفة', ls0(x.cost)) + cell('الربح', x.sp ? Math.round((x.sp / x.cost - 1) * 100) + '%' : '—') : '') +
+    cell('حد التنبيه', x.mn ? ls0(x.mn) : '—') + cell('آخر جرد', x.ct ? new Date(x.ct).toLocaleDateString('en-CA').slice(5) : '—') + (x.pp > 1 ? cell('العبوة', esc(x.u) + ' = ' + x.pp) : '') + '</div>' +
+    (can('sales', 'a') ? '<div class="row" style="margin-top:10px"><button class="btn grn" onclick="cntPop(SB.items[' + i + '])">📦 جرد / حد التنبيه</button></div>' : '');
+  $('#shcard').classList.add('on');
+}
+function shUnpick() { SH.sel = -1; $('#shcard').classList.remove('on'); SH.shown = []; shRender(); }
 /* جرد متتالٍ بالكاميرا: مسح ← العدد ← مسح التالي */
 function stScan() {
   posScan(function (v) {
@@ -2527,7 +2701,7 @@ function go(v) {
   } else nav.classList.add('hide');
   window.scrollTo(0, 0);
   var V = { home: vHome, inv: vInv, pinv: vPInv, psearch: vPSearch, plog: vPLog, items: vItems, pprice: vPrice, jentry: vJEntry, daily: vDaily, jsearch: vJSearch, jlog: vJSearch,
-    rmon: vJRep, ryear: vJRep, prep: vPRep, jrep: vJRep, supr: vSupRep, settings: vSettings, gsearch: vGSearch, pos: vPos, sinv: vSInv, stock: vStock, srep: vSRep, sprice: vSPrice };
+    rmon: vJRep, ryear: vJRep, prep: vPRep, jrep: vJRep, supr: vSupRep, settings: vSettings, gsearch: vGSearch, pos: vPos, sinv: vSInv, stock: vStock, shelf: vShelf, srep: vSRep, sprice: vSPrice };
   if (V[v]) V[v](); else { SUP.show(v); if (prevSec !== 's') SUP.quiet(); }
 }
 
@@ -4095,7 +4269,7 @@ onDom(function () { tblCards(); zebraCards(); });
             if (!sec || sec === 'x' || !SEC || !SEC[sec])
                 return [];
             var ICO = { inv: 'plus', pinv: 'inv', psearch: 'search', plog: 'list', items: 'tag', pprice: 'chart', sup: 'users', jentry: 'plus', daily: 'cal', jsearch: 'search', jlog: 'list',
-                sentry: 'plus', sstmt: 'list', ssum: 'chart', ssup: 'users', slog: 'list', rmon: 'cal', ryear: 'chart', prep: 'chart', jrep: 'chart', supr: 'chart', pos: 'cart', sinv: 'list', stock: 'archive', srep: 'chart', sprice: 'tag' };
+                sentry: 'plus', sstmt: 'list', ssum: 'chart', ssup: 'users', slog: 'list', rmon: 'cal', ryear: 'chart', prep: 'chart', jrep: 'chart', supr: 'chart', pos: 'cart', sinv: 'list', stock: 'archive', shelf: 'archive', srep: 'chart', sprice: 'tag' };
             return SEC[sec].tabs.filter(function (t) { return !W.canTab || W.canTab(t[0]); }).map(function (t) { return [t[0], t[1], ICO[t[0]] || (/سجل/.test(t[1]) ? 'list' : /بحث/.test(t[1]) ? 'search' : /مورد/.test(t[1]) ? 'users' : /ملخص|تقرير/.test(t[1]) ? 'chart' : /إدخال/.test(t[1]) ? 'plus' : 'inv')]; });
         },
         navKey: function () { var V = g('VIEW_SEC'), C = g('CUR'); return V && C ? (V[C] || '') : ''; },
