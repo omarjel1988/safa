@@ -49,7 +49,7 @@
   var M = APP.mode === 'ghadaq' ? {
     parse: function (a) { var n = String(a[0] || ''), h = n.indexOf('#'); return { fn: h > -1 ? n.slice(0, h) : n, tok: h > -1 ? n.slice(h + 1) : '', args: a[1] || [] }; },
     body: function (c, a) { return { a: a }; },
-    retok: function (a, tok) { var n = String(a[0] || ''), h = n.indexOf('#'); a = a.slice(); a[0] = (h > -1 ? n.slice(0, h) : n) + (tok ? '#' + tok : ''); return a; },
+    retok: function (a, tok) { var n = String(a[0] || ''), at = n.lastIndexOf('@'), u = at > -1 ? n.slice(at) : ''; if (at > -1) n = n.slice(0, at); var h = n.indexOf('#'); a = a.slice(); a[0] = (h > -1 ? n.slice(0, h) : n) + (tok ? '#' + tok : '') + u; return a; },
     shell: { a: ['shell', []] },
     shellOut: function (v) { return typeof v === 'string' ? JSON.parse(v) : v; },
     ok: function (v) { try { var o = typeof v === 'string' ? JSON.parse(v) : v; return o && o.ok === false ? (o.msg || 'خطأ') : ''; } catch (e) { return ''; } },

@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.10';
+window.APP_VER = '1.11';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -735,6 +735,7 @@ async function sett() {
   });
   h += `</table></div><datalist id='curs'><option>دولار</option><option>ليرة سورية</option><option>ليرة تركية</option><option>ريال سعودي</option></datalist>
     <div class='btns' style='margin-top:12px'><button class='btn' onclick='saveSett()'>حفظ الإعدادات</button></div></div>
+    <div class='card'><h2>المستخدم على هذا الجهاز</h2><p>${S.user ? '<b>' + esc(S.user) + '</b>' : '<span class="mut">غير محدد</span>'} — يُكتب مع كل عملية في سجل التعديلات.</p><div class='btns'><button class='btn sec' onclick='askUser()'>تغيير</button></div></div>
     <div class='card'><h2>النسخ الاحتياطي والملخص الأسبوعي</h2><div id='bk' class='mut'>جاري التحميل…</div>
     <div class='btns' style='margin-top:12px'><button class='btn sec' onclick='doBackup()'>نسخة احتياطية الآن</button><button class='btn sec' onclick='doMail()'>أرسل الملخص الأسبوعي الآن</button></div><div id='bk2'></div></div>
     <div class='card'><h2>الأرشيف السنوي</h2><p class='mut'>ينسخ الملف كاملاً كأرشيف في Google Drive، ثم يحذف من كل حساب قيود السنة المختارة وما قبلها، ويضع مكانها سطر «رصيد مدوّر» بنفس الرصيد. الأرصدة الحالية ما تتغير.</p>
@@ -765,9 +766,11 @@ async function doMail() {
 async function logp() {
   $('#view').innerHTML = `<h2>سجل التعديلات</h2><div class='card noprint'><div class='form'>
     <div class='wide'><label>بحث</label><input id='lq' oninput='renderLog()' placeholder='حساب، بيان، مبلغ…'></div>
-    <div><label>العملية</label><select id='lo' onchange='renderLog()'><option value=''>الكل</option><option>إضافة</option><option>تعديل</option><option>حذف</option><option>إرفاق صورة</option><option>تعديل مباشر في الشيت</option><option>نسخة احتياطية</option></select></div></div>
+    <div><label>العملية</label><select id='lo' onchange='renderLog()'><option value=''>الكل</option><option>إضافة</option><option>تعديل</option><option>حذف</option><option>إرفاق صورة</option><option>تعديل مباشر في الشيت</option><option>نسخة احتياطية</option></select></div><div><label>المستخدم</label><select id='lu' onchange='renderLog()'><option value=''>الكل</option></select></div></div>
     <p class='mut' style='margin:10px 0 0'>آخر 500 عملية، الأحدث أولاً. يُسجَّل كل إضافة وتعديل وحذف من الواجهة أو من الشيت، مع القيمة قبل وبعد.</p></div><div id='lr'><div class='empty'>جاري التحميل…</div></div>`;
-  S.log = await call('log'); renderLog();
+  S.log = await call('log');
+  const us = [...new Set((S.log || []).map(x => String(x.who || '')).filter(Boolean))]; $('#lu').innerHTML = `<option value=''>الكل</option>` + us.map(u => `<option>${esc(u)}</option>`).join('');
+  renderLog();
   S.after = logp;
 }
 /* ===== الإصدار 7: تكرار قيد + التراجع من السجل + التقرير السنوي ===== */
@@ -807,13 +810,13 @@ function dupM(i) {
 
 /* ---------- التراجع من سجل التعديلات ---------- */
 function renderLog() {
-  const q = (v('lq') || '').trim(), op = v('lo');
-  S.logV = (S.log || []).filter(x => (!op || String(x.op).indexOf(op) === 0) && (!q || [x.acc, x.a, x.b, x.op].join(' ').indexOf(q) > -1)).slice(0, 300);
+  const q = (v('lq') || '').trim(), op = v('lo'), us = v('lu');
+  S.logV = (S.log || []).filter(x => (!op || String(x.op).indexOf(op) === 0) && (!us || String(x.who) === us) && (!q || [x.acc, x.a, x.b, x.op].join(' ').indexOf(q) > -1)).slice(0, 300);
   const L = S.logV;
   const cls = o => /حذف/.test(o) ? 'd' : /إضافة/.test(o) ? 'a' : /تعديل/.test(o) ? 'u' : '';
   const lk = s => /^https:/.test(s) ? `<a href='${esc(s)}' target='_blank'>📎 ملف</a>` : esc(s);
-  $('#lr').innerHTML = L.length ? `<div class='tw'><table class='lgt'><tr><th>الوقت</th><th>العملية</th><th>الحساب</th><th>الصف</th><th>قبل</th><th>بعد</th><th>المصدر</th><th class='noprint'></th></tr>` +
-    L.map((x, i) => `<tr><td>${esc(x.t)}</td><td><span class='op1 ${cls(x.op)}'>${esc(x.op)}</span></td><td>${esc(x.acc)}</td><td>${esc(x.row)}</td><td class='x'>${lk(x.a)}</td><td class='x'>${lk(x.b)}</td><td class='mut'>${esc(x.src)}${x.who ? '<br>' + esc(x.who) : ''}</td><td class='noprint'>${
+  $('#lr').innerHTML = L.length ? `<div class='tw'><table class='lgt'><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الحساب</th><th>الصف</th><th>قبل</th><th>بعد</th><th>المصدر</th><th class='noprint'></th></tr>` +
+    L.map((x, i) => `<tr><td>${esc(x.t)}</td><td><b>${x.who ? esc(x.who) : '<span class="mut">—</span>'}</b></td><td><span class='op1 ${cls(x.op)}'>${esc(x.op)}</span></td><td>${esc(x.acc)}</td><td>${esc(x.row)}</td><td class='x'>${lk(x.a)}</td><td class='x'>${lk(x.b)}</td><td class='mut'>${esc(x.src)}</td><td class='noprint'>${
       x.can ? `<button class='ic u' onclick='undoM(${i})'>↶ تراجع</button>` : x.undone ? `<span class='dn'>تم التراجع</span>` : ''}</td></tr>`).join('') + '</table></div>'
     : `<div class='card empty'>لا توجد عمليات مسجلة${S.log && S.log.length ? ' بهذا البحث' : ' بعد — يبدأ التسجيل من الآن'}</div>`;
 }
@@ -1000,6 +1003,7 @@ function go(p) {
   window.scrollTo(0, 0);
   ({ dash, entry, accts, stmt, month, year, aging, match, rcpt, price, cmp, sett, logp, arch })[p]();
   subNav(p);
+  if (!S.user) setTimeout(askUser, 800);
 }
 /* تجميع الأقسام (1.10): 6 أزرار في الشريط السفلي، وداخل كل مجموعة أزرار فرعية أعلى الصفحة */
 var GRP = [['الرئيسية', 'home', ['dash']], ['إدخال', 'plus', ['entry', 'rcpt']], ['الحسابات', 'users', ['accts', 'stmt', 'match']],
@@ -1212,6 +1216,17 @@ function setTok(t, rem) {
   S.tok = t || '';
   try { localStorage.removeItem('gh_tok'); sessionStorage.removeItem('gh_tok'); if (t) (rem ? localStorage : sessionStorage).setItem('gh_tok', t); } catch (e) {}
 }
+/* اسم المستخدم على هذا الجهاز (1.11): يُرسل مع كل عملية ويُكتب في سجل التعديلات */
+S.user = (function () { try { return localStorage.getItem('gh_user') || ''; } catch (e) { return ''; } })();
+function setUser(u) { u = String(u || '').trim(); if (!u) return; S.user = u; try { localStorage.setItem('gh_user', u); } catch (e) {} const m = $('#upop'); if (m) m.remove(); toast('✓ المستخدم: ' + u); if (S.page === 'sett' || S.page === 'logp') go(S.page); }
+function askUser() {
+  if (document.getElementById('upop') || document.getElementById('lock')) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id='upop' class='dpop' style='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px'>
+    <div class='card' style='max-width:380px;width:100%;margin:0'><h2 style='margin-top:0'>من يستخدم هذا الجهاز؟</h2><p class='mut' style='margin-top:-4px'>يُكتب الاسم مع كل عملية في سجل التعديلات.</p>
+    <div class='btns'><button class='btn' onclick="setUser('عمر')">عمر</button><button class='btn' onclick="setUser('محمد')">محمد</button></div>
+    <div style='display:flex;gap:8px;margin-top:12px'><input id='uname' placeholder='اسم آخر…' style='flex:1'><button class='btn sec' onclick="setUser(v('uname'))">حفظ</button></div>
+    ${S.user ? `<div class='btns' style='margin-top:10px'><button class='btn sec' onclick="this.closest('.dpop').remove()">إلغاء</button></div>` : ''}</div></div>`);
+}
 function call(n, ...a) {
   const k = n + '|' + JSON.stringify(a), rd = READS10.indexOf(n) > -1;
   if (rd) { const c = S.cache[k]; if (c && Date.now() - c.t < 300000) return Promise.resolve(JSON.parse(c.v)); }
@@ -1233,7 +1248,7 @@ function call(n, ...a) {
       if (m.indexOf('DUP|') < 0 && n !== 'unlock') toast(m, 1);
       rej(e);
     })
-    .api(n + (S.tok ? '#' + S.tok : ''), a));
+    .api(n + (S.tok ? '#' + S.tok : '') + (S.user ? '@' + encodeURIComponent(S.user) : ''), a));
 }
 ['renameAcc', 'closeAcc', 'saveOrder', 'mergeAcc', 'savePT', 'rescanPT', 'coSave'].forEach(n => WRITES10.push(n));
 READS10.push('mergePrev', 'ptypes', 'coGet');
