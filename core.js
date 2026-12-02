@@ -484,7 +484,17 @@
       var g = b.querySelector('#rt-go'); if (g) g.style.display = 'none';
     }, 600);
   }
+  /* الخروج (الصفاء 3.24 / غدق 1.17): رسالة صغيرة أسفل الشاشة «اضغط رجوع مرة أخرى للخروج»؛ التطبيق على أول خانة،
+     فضغطة الرجوع التالية تخرج منه. لا تُعاد خانة الرجوع ما دامت الرسالة ظاهرة (لمس الشاشة بعدها يعيدها) */
   function exitBox() {
+    var n = OUT.length, t = document.getElementById('rt-extoast');
+    if (!t) { t = document.createElement('div'); t.id = 'rt-extoast'; document.body.appendChild(t); }
+    t.style.cssText = 'position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);z-index:10000;background:rgba(20,28,36,.92);color:#fff;padding:10px 18px;border-radius:22px;font:600 14px system-ui,-apple-system,sans-serif;direction:rtl;text-align:center;max-width:88vw;box-shadow:0 6px 20px rgba(0,0,0,.25);pointer-events:none;transition:opacity .25s;opacity:1';
+    t.textContent = 'اضغط رجوع مرة أخرى للخروج' + (n ? ' — لديك ' + n + ' عملية بانتظار المزامنة' : '');
+    LEAVING = true; clearTimeout(exitBox.t);
+    exitBox.t = setTimeout(function () { t.style.opacity = '0'; LEAVING = false; setTimeout(function () { if (t.parentNode && t.style.opacity === '0') t.remove(); }, 300); }, 2500);
+  }
+  function exitBoxOld() {
     if (document.getElementById('rt-exit')) return;
     var n = OUT.length, o = document.createElement('div'); o.id = 'rt-exit';
     o.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,23,32,.5);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:system-ui,-apple-system,sans-serif';
