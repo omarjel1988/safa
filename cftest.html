@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار سرعة الخادم</title>
+<style>
+body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f4f1f2;color:#2a1018}
+main{max-width:520px;margin:0 auto;padding:20px 16px}
+h1{font-size:24px;margin:0 0 4px}p{margin:0 0 14px;color:#6b5560}
+.card{background:#fff;border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card b{font-size:15px}.v{font-size:30px;font-weight:800;margin-top:4px}.v small{font-size:14px;font-weight:600;color:#6b5560}
+.g .v{color:#2E7D32}.o .v{color:#9a3412}
+button{width:100%;min-height:52px;border:0;border-radius:14px;background:#8E2440;color:#fff;font:inherit;font-weight:700}
+button:disabled{opacity:.6}.note{font-size:14px;color:#6b5560;margin-top:10px}
+</style>
+</head>
+<body><main>
+<h1>اختبار سرعة الخادم</h1>
+<p>يقارن الخادم الجديد (Cloudflare) بالخادم الحالي (جوجل) من جهازك.</p>
+<div class="card g"><b>الخادم الجديد — Cloudflare</b><div class="v" id="cf">—</div><div class="note" id="cfn"></div></div>
+<div class="card o"><b>الخادم الحالي — جوجل</b><div class="v" id="gs">—</div><div class="note" id="gsn"></div></div>
+<button id="go">ابدأ الاختبار</button>
+<div class="note" id="st"></div>
+</main>
+<script>
+{
+const CF = 'https://safa.omarjel-1988.workers.dev', GS = 'https://script.google.com/macros/s/AKfycbw-CmHVeyifOKvcB8GABaK8BfZ4eogN_IW3uJvzNEfhREqqa231a6JDncaAA7Ii7wbTCg/exec';
+const $ = id => document.getElementById(id), med = a => { const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+async function time(f) { const t = performance.now(); await f(); return Math.round(performance.now() - t); }
+$('go').onclick = async () => {
+  const b = $('go'); b.disabled = true; $('st').textContent = 'جارٍ القياس…'; $('cf').textContent = $('gs').textContent = '…';
+  const cf = []; let info = {};
+  try {
+    for (let i = 0; i < 8; i++) cf.push(await time(async () => { info = await (await fetch(CF + '/db?ms=0', { cache: 'no-store' })).json(); }));
+    const m = med(cf); $('cf').innerHTML = m + ' <small>ملّي ثانية</small>'; $('cfn').textContent = 'من ' + (info.country || '?') + ' عبر مركز ' + (info.colo || '?') + ' · ' + cf.length + ' طلبات';
+    fetch(CF + '/db?ms=' + m).catch(() => {});
+  } catch (e) { $('cf').textContent = 'لا يعمل ✗'; $('cfn').textContent = String(e.message || e); }
+  const gs = [];
+  try {
+    for (let i = 0; i < 3; i++) gs.push(await time(async () => { await (await fetch(GS, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'webPinState', args: [] }) })).text(); }));
+    $('gs').innerHTML = med(gs) + ' <small>ملّي ثانية</small>'; $('gsn').textContent = gs.length + ' طلبات (أخف طلب ممكن)';
+  } catch (e) { $('gs').textContent = 'لا يعمل ✗'; $('gsn').textContent = String(e.message || e); }
+  $('st').textContent = 'انتهى. أرسل لي لقطة شاشة لهذه الصفحة.'; b.disabled = false; b.textContent = 'أعد الاختبار';
+};
+}
+</script>
+</body></html>
