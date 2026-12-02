@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.11';
+window.APP_VER = '1.12';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1230,11 +1230,11 @@ function askUser() {
 function call(n, ...a) {
   const k = n + '|' + JSON.stringify(a), rd = READS10.indexOf(n) > -1;
   if (rd) { const c = S.cache[k]; if (c && Date.now() - c.t < 300000) return Promise.resolve(JSON.parse(c.v)); }
-  $('#load').style.display = 'block';
+  $('#load').style.display = 'block'; if (window.RT && RT.spin) RT.spin(1);
   const nv = S.nav;
   return new Promise((res, rej) => google.script.run
     .withSuccessHandler(r => {
-      $('#load').style.display = 'none';
+      $('#load').style.display = 'none'; if (window.RT && RT.spin) RT.spin(-1);
       if (rd) S.cache[k] = { t: Date.now(), v: r };
       if (WRITES10.indexOf(n) > -1) { S.cache = {}; S.pidx = null; }
       /* قراءة وصلت بعد انتقال المستخدم لصفحة أخرى: تُحفظ في الذاكرة فقط ولا تُرسم (عناصر الصفحة القديمة لم تعد موجودة) */
@@ -1242,7 +1242,7 @@ function call(n, ...a) {
       res(JSON.parse(r));
     })
     .withFailureHandler(e => {
-      $('#load').style.display = 'none';
+      $('#load').style.display = 'none'; if (window.RT && RT.spin) RT.spin(-1);
       const m = e.message || String(e);
       if (m.indexOf('LOCKED|') > -1) { setTok('', false); showLock(); rej(e); return; }
       if (m.indexOf('DUP|') < 0 && n !== 'unlock') toast(m, 1);

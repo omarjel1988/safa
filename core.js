@@ -519,5 +519,19 @@
   function gateHead(sub) {
     return '<div class="lcard"><img class="lic" src="' + (APP.icon || 'icon-180.png') + '" alt=""><h2>' + String(APP.short || '').replace(/</g, '&lt;') + '</h2><div class="lsub">' + sub + '</div>';
   }
-  W.RT = { navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* مؤشر تحميل في منتصف الشاشة (الصفاء 3.16 / غدق 1.12): يظهر إذا تأخر الطلب أكثر من 350 ث.م ويختفي عند انتهاء كل الطلبات */
+  var SPN = 0, SPT = null, SPX = null;
+  function spin(d) {
+    SPN = Math.max(0, SPN + d);
+    var el = document.getElementById('rt-spin');
+    if (SPN > 0) {
+      if (!el && !SPT) SPT = setTimeout(function () {
+        SPT = null; if (SPN <= 0 || document.getElementById('rt-spin') || !document.body) return;
+        if (!document.getElementById('rt-spcss')) { var s = document.createElement('style'); s.id = 'rt-spcss'; s.textContent = '#rt-spin{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;pointer-events:none;animation:rtspf .2s ease}#rt-spin>div{background:rgba(20,30,40,.78);color:#fff;border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}#rt-spin i{width:42px;height:42px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;animation:rtsp .8s linear infinite}@keyframes rtsp{to{transform:rotate(360deg)}}@keyframes rtspf{from{opacity:0}}@media(prefers-reduced-motion:reduce){#rt-spin i{animation-duration:2s}}'; document.head.appendChild(s); }
+        var e = document.createElement('div'); e.id = 'rt-spin'; e.setAttribute('role', 'status'); e.innerHTML = '<div><i></i>جارٍ التحميل…</div>'; document.body.appendChild(e);
+        clearTimeout(SPX); SPX = setTimeout(function () { SPN = 0; spin(0); }, 45000); /* أمان: لا يبقى عالقًا */
+      }, 350);
+    } else { clearTimeout(SPT); SPT = null; clearTimeout(SPX); if (el) el.remove(); }
+  }
+  W.RT = { spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
