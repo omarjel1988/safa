@@ -33,18 +33,22 @@
   }
 
   /* ---------- الاتصال بالخادم ---------- */
-  /* Cloudflare (الصفاء 3.18): قراءات جاهزة من الخادم الجديد (أسرع)، إن لم يُحفظ شيء من هذا الجهاز منذ 6 دقائق؛ وإلا أو عند أي فشل ← جوجل */
-  var CFW = 'https://safa.omarjel-1988.workers.dev/api', CFR = { webBoot: 1, webDash: 1, webListItems: 1, webSalesBoot: 1 }, CFBAD = 0, CFWR = 0;
-  var CFWRX = /(Save|Delete|Update|Add|Set|Edit|Merge|Import|Close|Count|Replace|Attach|Fill|Rename|Barcode|Post|Undo|Remove)/;
+  /* Cloudflare (الصفاء 3.19 / غدق 1.13): القراءات تُطلب أولًا من الخادم الجديد؛ يردّ فقط إن كانت نسخته مطابقة لآخر حفظ،
+     وإلا { fb:1 } أو أي فشل ← جوجل كالمعتاد (وعند خطأ شبكة يُتجاوز 10 دقائق) */
+  var CFB = 'https://safa.omarjel-1988.workers.dev', CFBAD = 0;
+  var CFR = { webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1 };
+  var CFG = { bootstrap: 1, account: 1, statement: 1, search: 1, monthly: 1, yearly: 1, charts: 1, prices: 1, priceIdx: 1, receipts: 1, match: 1, allSettings: 1, log: 1 };
+  function cfTry(path, body) {
+    var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+    return fetch(CFB + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(tm); if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; })
+      .catch(function (e) { clearTimeout(tm); if (!e || e.message !== 'fb') CFBAD = Date.now() + 600000; return gpost(body); });
+  }
   function post(body) {
-    var fn = body && body.fn;
-    if (fn && (CFWRX.test(fn) || isWrite(fn))) CFWR = Date.now();
-    if (APP.mode !== 'ghadaq' && fn && CFR[fn] && navigator.onLine !== false && Date.now() - CFWR > 360000 && Date.now() - OWNAT > 360000 && Date.now() > CFBAD) {
-      var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
-      return fetch(CFW, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { clearTimeout(tm); if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; })
-        .catch(function (e) { clearTimeout(tm); if (!e || e.message !== 'fb') CFBAD = Date.now() + 600000; return gpost(body); });
+    if (navigator.onLine !== false && Date.now() > CFBAD && body) {
+      if (APP.mode !== 'ghadaq' && body.fn && CFR[body.fn]) return cfTry('/api', body);
+      if (APP.mode === 'ghadaq' && body.a) { var n = String(body.a[0] || '').split('#')[0].split('@')[0]; if (CFG[n]) return cfTry('/gapi', body); }
     }
     return gpost(body);
   }
