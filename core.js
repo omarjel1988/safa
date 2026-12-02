@@ -52,6 +52,26 @@
     }
     return gpost(body);
   }
+  var CFWQ = { webSaleSave: 1, webStockCount: 1, webItemBarcode: 1 };
+  function cfW(body) {
+    var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+    return fetch(CFB + '/w', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(tm); if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; }, function (e) { clearTimeout(tm); CFBAD = Date.now() + 600000; throw e; });
+  }
+  /* عمليات رفضها جوجل بعد قبولها في الخادم الجديد: تعود لطابور الجهاز فيرسلها لجوجل بنفسه ويظهر سبب الرفض */
+  function cfFailed() {
+    if (APP.mode === 'ghadaq' || !LASTTOK || !navigator.onLine) return;
+    fetch(CFB + '/failed', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tok: LASTTOK }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.failed || !j.failed.length) return;
+        return ready.then(function () {
+          j.failed.forEach(function (f) { var c = { fn: f.body.fn, args: f.body.args || [] }; OUT.push({ a: [f.body.fn, f.body.args || []], fn: f.body.fn, at: Date.now(), d: label(c) + ' (' + (f.err || '') + ')' }); });
+          saveOut(); setTimeout(sync, 1000);
+        });
+      }).catch(function () { /* */ });
+  }
+  setTimeout(cfFailed, 15000); setInterval(cfFailed, 300000);
   function gpost(body) {
     return fetch(APP.exec, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new TypeError('HTTP ' + r.status); return r.text(); })
@@ -125,7 +145,7 @@
   function saveOut() { badge(); return kset('outbox', JSON.stringify(OUT)); }
 
   var DELS = APP.mode === 'ghadaq' ? ['remove'] : ['webJDelete', 'webPDelete', 'webInvDelete', 'webSupDeleteEntry', 'webSupDeleteSupplier'];
-  function call(a, now) {
+  function call(a, now, noCf) {
     var c0 = M.parse(a);
     if (!now && DELS.indexOf(c0.fn) > -1) return undoWait().then(function () { return call(a, true); });
     var c = c0;
@@ -136,6 +156,10 @@
       if (c.args[0] && typeof c.args[0] === 'object' && M.offline[c.fn] && !c.args[0].__oid) c.args[0].__oid = APP.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       var a2 = a; /* الكائن نفسه داخل a صار يحمل __oid لمنع التكرار عند إعادة الإرسال */
       if (!navigator.onLine && M.offline[c.fn]) return queue(c, a2);
+      /* الصفاء 3.20: حفظ فوري عبر الخادم الجديد (يرسلها لجوجل في الخلفية)، وعند أي رفض/فشل ← جوجل مباشرة كالمعتاد */
+      if (!noCf && APP.mode !== 'ghadaq' && CFWQ[c.fn] && Date.now() > CFBAD && c.args[0] && c.args[0].__oid) {
+        return cfW(M.body(c, a2)).then(function (v) { afterWrite(c.fn, v); OWNAT = Date.now(); setTimeout(verCheck, 7000, true); setTimeout(cfFailed, 60000); return v; }, function () { return call(a, true, true); });
+      }
       return post(M.body(c, a2)).then(function (v) { afterWrite(c.fn, v); OWNAT = Date.now(); setTimeout(verCheck, 7000, true); return v; }, function (e) {
         if (e && e.app && /^DUP\|/.test(e.message) && APP.mode !== 'ghadaq' && c.args[0] && typeof c.args[0] === 'object') {
           if (confirm(e.message.slice(4) + '\n\nهل تريد الحفظ على أي حال؟')) { c.args[0].confirmDup = true; return call(a2, true); }
