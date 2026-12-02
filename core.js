@@ -471,22 +471,34 @@
 
   /* ---------- تأكيد الخروج عند زر الرجوع ---------- */
   var LEAVING = false;
+  /* الخروج (الصفاء 3.22): window.close، ثم خطوة رجوع أخيرة؛ إن منع المتصفح الإغلاق (بعض الأجهزة) يبقى التطبيق على أول خانة
+     فيكفي زر الرجوع في الجهاز مرة واحدة للخروج، ونخبر المستخدم بذلك */
+  function tryClose() {
+    try { window.close(); } catch (e) { /* */ }
+    try { history.back(); } catch (e) { /* */ }
+    setTimeout(function () {
+      if (document.hidden) return;
+      var b = document.getElementById('rt-exit'); if (!b) return;
+      var m = b.querySelector('#rt-msg'); if (m) m.innerHTML = '<b style="color:#B00020">اضغط زر الرجوع في جهازك الآن للخروج</b>';
+      var g = b.querySelector('#rt-go'); if (g) g.style.display = 'none';
+    }, 600);
+  }
   function exitBox() {
     if (document.getElementById('rt-exit')) return;
     var n = OUT.length, o = document.createElement('div'); o.id = 'rt-exit';
     o.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,23,32,.5);display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;font-family:system-ui,-apple-system,sans-serif';
     o.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:360px;width:100%;padding:22px 20px 16px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center">' +
       '<div style="font-size:19px;font-weight:700;margin-bottom:8px">الخروج من ' + (APP.short || 'التطبيق') + '؟</div>' +
-      '<div style="color:#555;font-size:15px;line-height:1.7;margin-bottom:16px">' + (n ? '⚠︎ لديك ' + n + ' عملية بانتظار المزامنة، وستُرسل عند فتح التطبيق مع الإنترنت.' : 'هل تريد الخروج من التطبيق؟') + '</div>' +
+      '<div id="rt-msg" style="color:#555;font-size:15px;line-height:1.7;margin-bottom:16px">' + (n ? '⚠︎ لديك ' + n + ' عملية بانتظار المزامنة، وستُرسل عند فتح التطبيق مع الإنترنت.' : 'هل تريد الخروج من التطبيق؟') + '</div>' +
       '<div style="display:flex;gap:10px"><button id="rt-stay" style="flex:1;min-height:46px;border:0;border-radius:11px;background:' + (APP.color || '#1F4E79') + ';color:#fff;font:700 16px inherit">البقاء</button>' +
       '<button id="rt-go" style="flex:1;min-height:46px;border:1px solid #ccc;border-radius:11px;background:#fff;color:#B00020;font:700 16px inherit">خروج</button></div></div>';
     document.body.appendChild(o);
-    document.getElementById('rt-stay').onclick = function () { o.remove(); arm(); };
+    document.getElementById('rt-stay').onclick = function () { LEAVING = false; LEAVE2 = false; o.remove(); arm(); };
     document.getElementById('rt-go').onclick = function () {
-      LEAVING = true; o.remove();
-      /* الرجوع فوق كل خانات التطبيق ثم خطوة أخيرة للخروج */
+      LEAVING = true;
+      /* الرجوع فوق كل خانات التطبيق ثم الإغلاق */
       if (DEPTH > 0) { var n = DEPTH; DEPTH = 0; LEAVE2 = true; history.go(-n); }
-      else { history.back(); setTimeout(function () { try { window.close(); } catch (e) { /* */ } }, 300); }
+      else tryClose();
     };
   }
   /* المتصفحات تتجاهل خانة الرجوع إن لم تُنشأ بعد لمسة من المستخدم، لذلك نُنشئها عند أول لمسة */
@@ -494,7 +506,7 @@
      كل انتقال لصفحة جديدة (navPush من go) يضيف خانة، فيبقى لكل خطوة رجوع خانة ولا يخرج التطبيق قبل الرئيسية */
   var DEPTH = 0, LEAVE2 = false;
   function push() { try { history.pushState({ rt: 1 }, ''); DEPTH++; } catch (e) { /* */ } }
-  function arm() { if (!live() || DEPTH > 0 || LEAVING) return; push(); }
+  function arm(e) { if (!live() || DEPTH > 0 || LEAVING) return; if (e && e.target && e.target.closest && e.target.closest('#rt-exit')) return; push(); }
   function navPush() { if (!live() || LEAVING) return; push(); }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) { W.addEventListener(t, arm, true); });
   /* كل نافذة منبثقة تُفتح تضيف خانة رجوع، فيغلقها زر الرجوع دون أن يخرج من الصفحة */
@@ -512,8 +524,17 @@
     }).observe(document.body, { childList: true });
   }
   if (document.body) watchOv(); else document.addEventListener('DOMContentLoaded', watchOv);
+  /* رقم الإصدار بخط صغير بجانب اسم التطبيق في الأعلى (الصفاء 3.22 / غدق 1.15) */
+  function verTag() {
+    var s = slot(); if (!s || !W.APP_VER || document.getElementById('rt-ver')) return;
+    var v = document.createElement('small'); v.id = 'rt-ver'; v.textContent = 'v' + W.APP_VER;
+    v.style.cssText = 'font-size:11px;font-weight:500;opacity:.7;margin-inline-start:6px;vertical-align:middle;letter-spacing:0';
+    var b = document.getElementById('rt-badge'); if (b && b.parentNode === s) s.insertBefore(v, b); else s.appendChild(v);
+  }
+  var VT = setInterval(function () { verTag(); if (document.getElementById('rt-ver')) clearInterval(VT); }, 500);
+  setTimeout(function () { clearInterval(VT); }, 30000);
   W.addEventListener('popstate', function () {
-    if (LEAVING) { if (LEAVE2) { LEAVE2 = false; history.back(); setTimeout(function () { try { window.close(); } catch (e) { /* */ } }, 300); } return; }
+    if (LEAVING) { if (LEAVE2) { LEAVE2 = false; tryClose(); } return; }
     if (!live() || !document.body) return;
     if (DEPTH > 0) DEPTH--;
     /* نافذة مفتوحة: الرجوع يغلق أعلاها (كل النوافذ المنبثقة .dpop والماسح والقوائم) */
