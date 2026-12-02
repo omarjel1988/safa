@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.16';
+window.APP_VER = '3.17';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -261,7 +261,7 @@ function reboot(cb) { return call('webBoot').then(function (b) { B = b; fillList
 window.addEventListener('rt-fresh', function (e) {
   var d = e.detail || {}, t = document.activeElement, typing = t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName);
   if (d.fn === 'webBoot') { B = d.v; fillLists(); if (CUR === 'home' && !typing) vHome(); }
-  else if (d.fn === 'webDash') { DASH = d.v; if (CUR === 'home' && $('#kpis')) renderDash(); }
+  else if (d.fn === 'webDash') dashGot(d.v);
 });
 window.addEventListener('rt-fresh-err', function (e) {
   if (/PIN_REQUIRED/.test((e.detail || {}).msg || '')) pinGate().then(function () { reboot(function () { go(CUR); }); });
@@ -2642,7 +2642,7 @@ function pinGate() {
         if (r.me && window.B) { B.me = r.me; applyMe(); }
         o.remove(); PINP = null;
         /* مستخدم مختلف على هذا الجهاز: امسح البيانات المحفوظة للمستخدم السابق وأعد التحميل */
-        if (prev !== u) { try { localStorage.removeItem('safa_alr'); localStorage.removeItem('safa_jhints'); } catch (e) { /* */ } RT.clearCache().then(function () { location.reload(); }); return; }
+        if (prev !== u) { try { localStorage.removeItem('safa_alr'); localStorage.removeItem('safa_jhints'); localStorage.removeItem('safa_qc'); } catch (e) { /* */ } RT.clearCache().then(function () { location.reload(); }); return; }
         res();
       })
         .withFailureHandler(function (e) { busy(b, false); inp.value = ''; $('#pine', o).textContent = errMsg(e); })
@@ -2680,6 +2680,11 @@ var SERJ = function (rows) {
 var DASH = null, GQ = '', GR = null;
 window.addEventListener('rt-uname', function () { var h = document.getElementById('hello'); if (h) h.innerHTML = RT.greet(); });
 function dateLine() { return RT.dateLine(); }
+/* 3.17: الخادم قد يعيد آخر لوحة محسوبة (stale) فورًا؛ نطلب الحديثة في الخلفية ونعيد الرسم */
+function dashGot(d) {
+  DASH = d; if (CUR === 'home' && $('#kpis')) renderDash();
+  if (d && d.stale && !dashGot.p) dashGot.p = call('webDash', { fresh: 1 }).then(function (x) { dashGot.p = null; DASH = x; if (CUR === 'home' && $('#kpis')) renderDash(); }, function () { dashGot.p = null; });
+}
 function vHome() {
   $('#view').innerHTML =
     '<div class="hero"><h2 id="hello">' + RT.greet() + '</h2><p>' + RT.dateHtml() + '</p></div>' +
@@ -2692,7 +2697,7 @@ function vHome() {
     '<div id="kpis" class="kpis" style="margin-top:14px"><div class="muted" style="grid-column:1/-1"><span class="spin"></span>جارٍ تجهيز اللوحة…</div></div>' +
     '<div id="dash2"></div>';
   if (DASH) renderDash();
-  call('webDash').then(function (d) { DASH = d; if (CUR === 'home') renderDash(); }).catch(function () { var k = $('#kpis'); if (k && CUR === 'home' && !DASH) k.innerHTML = ''; });
+  call('webDash').then(dashGot).catch(function () { var k = $('#kpis'); if (k && CUR === 'home' && !DASH) k.innerHTML = ''; });
 }
 /* قيود الموردين ← ملخص الأرصدة: بطاقات الموردين مع بحث وترتيب (الضغط على البطاقة يفتح كشف المورد) */
 function supCards() {
@@ -2731,7 +2736,7 @@ var SUPC = [];
 var MNS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 function homeExtras(d) {
   var old = $('#jban'); if (old) old.remove(); old = $('#lyc'); if (old) old.remove();
-  alertsCard(); salesHome();
+  salesHome(); /* 3.17: أُلغيت بطاقة التنبيهات الذكية (alertsCard) بطلب المستخدم */
   if (d.lastJ !== undefined && d.today && d.lastJ !== d.today && localStorage.getItem('u3_jban') !== d.today) {
     var hero = $('#view .hero');
     if (hero) hero.insertAdjacentHTML('afterend', '<div class="jban noprint" id="jban"><span>📒 لم تُدخل يومية اليوم بعد' + (d.lastJ ? ' — آخر يومية ' + esc(d.lastJ) : '') + '</span><span style="display:flex;gap:6px"><button onclick="go(\'jentry\')">إدخال الآن</button><button class="l" onclick="localStorage.setItem(\'u3_jban\', DASH.today); this.closest(\'.jban\').remove()">لاحقًا</button></span></div>');
@@ -2885,7 +2890,7 @@ function saveMyPass() {
 }
 function logoutMe() {
   if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
-  var done = function () { setTok(''); try { localStorage.removeItem('safa_alr'); localStorage.removeItem('safa_jhints'); localStorage.removeItem('bio_' + APP.id); } catch (e) { /* */ } RT.clearCache().then(function () { location.reload(); }); };
+  var done = function () { setTok(''); try { localStorage.removeItem('safa_alr'); localStorage.removeItem('safa_jhints'); localStorage.removeItem('safa_qc'); localStorage.removeItem('bio_' + APP.id); } catch (e) { /* */ } RT.clearCache().then(function () { location.reload(); }); };
   call('webLogout').then(done, done);
 }
 var USERS = null;
@@ -3251,10 +3256,22 @@ var SUBN = (function () { try { return JSON.parse(localStorage.getItem('safa_sub
 var QC = {}, QTTL = 20000;
 var QREAD = { webDash: 1, webDaily: 1, webInvList: 1, webSearchPurchases: 1, webPLog: 1, webListItems: 1, webPriceCompare: 1, webSearchJournal: 1,
   webJLog: 1, webJDay: 1, webReport: 1, webGetSettings: 1, webGlobalSearch: 1, webInvGet: 1, webListSuppliers: 1 };
-var QQUIET = { webAutoBackup: 1, webPinState: 1, webCheckPin: 1, webPdf: 1, webInvPdf: 1, webSupPdf: 1, webBoot: 1, webSupLoad: 1 };
+var QQUIET = { webAutoBackup: 1, webPinState: 1, webCheckPin: 1, webPdf: 1, webInvPdf: 1, webSupPdf: 1, webBoot: 1, webSupLoad: 1,
+  /* 3.17: قراءات لا تمسح الذاكرة */ webSalesToday: 1, webSalesBoot: 1, webFxRate: 1, webSaleList: 1, webSalesReport: 1, webCashExpected: 1, webCashList: 1, webAuditLog: 1, webAiState: 1, webAiCfg: 1, webVer: 1, webDevPing: 1, webMyPerms: 1 };
 /* صفحات يُعاد رسمها تلقائيًا إذا وصلت بيانات أحدث (لا تحتوي نماذج إدخال) */
 var QAUTO = { home: 1, daily: 1, pinv: 1, items: 1, rmon: 1, ryear: 1, prep: 1, jrep: 1, supr: 1 };
-function qClear() { QC = {}; }
+function qClear() { QC = {}; try { localStorage.removeItem('safa_qc'); } catch (e) { /* */ } }
+/* 3.17: حفظ صفحات العرض على الجهاز لتظهر فورًا بعد إعادة فتح التطبيق ثم تتحدث في الخلفية (تُمسح مع أي حفظ) */
+var QPERS = { webDash: 1, webDaily: 1, webInvList: 1, webListItems: 1, webJLog: 1, webReport: 1, webPriceCompare: 1 };
+try { (function () { var s = JSON.parse(localStorage.getItem('safa_qc') || '{}'); Object.keys(s).forEach(function (k) { if (QPERS[k.split('|')[0]]) QC[k] = { j: s[k], t: 0 }; }); })(); } catch (e) { /* */ }
+function qSave() {
+  clearTimeout(qSave.t);
+  qSave.t = setTimeout(function () {
+    var o = {}, tot = 0;
+    Object.keys(QC).forEach(function (k) { var c = QC[k]; if (c && c.j && QPERS[k.split('|')[0]] && c.j.length < 400000 && tot + c.j.length < 2000000) { o[k] = c.j; tot += c.j.length; } });
+    try { localStorage.setItem('safa_qc', JSON.stringify(o)); } catch (e) { /* */ }
+  }, 2000);
+}
 /* إذا انتقلت لقسم آخر قبل وصول الرد، لا يُكتب الرد القديم فوق القسم الجديد */
 var QGEN = 0, QPF = false;
 var QDROP = { webDaily: 1, webInvList: 1, webSearchPurchases: 1, webPLog: 1, webListItems: 1, webPriceCompare: 1, webSearchJournal: 1, webJLog: 1, webReport: 1, webGetSettings: 1, webGlobalSearch: 1, webJDay: 1 };
@@ -3270,7 +3287,7 @@ call = (function (orig) {
     var fetch = function () {
       var p = orig.apply(null, [fn].concat(a)).then(function (r) {
         var old = QC[k], same = old && old.j === JSON.stringify(r);
-        QC[k] = { v: r, j: JSON.stringify(r), t: Date.now() };
+        QC[k] = { v: r, j: JSON.stringify(r), t: Date.now() }; if (QPERS[fn]) qSave();
         return { r: r, changed: old && !same };
       }, function (e) { delete QC[k]; throw e; });
       QC[k] = QC[k] || {}; QC[k].p = p;
