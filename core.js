@@ -33,7 +33,22 @@
   }
 
   /* ---------- الاتصال بالخادم ---------- */
+  /* Cloudflare (الصفاء 3.18): قراءات جاهزة من الخادم الجديد (أسرع)، إن لم يُحفظ شيء من هذا الجهاز منذ 6 دقائق؛ وإلا أو عند أي فشل ← جوجل */
+  var CFW = 'https://safa.omarjel-1988.workers.dev/api', CFR = { webBoot: 1, webDash: 1, webListItems: 1, webSalesBoot: 1 }, CFBAD = 0, CFWR = 0;
+  var CFWRX = /(Save|Delete|Update|Add|Set|Edit|Merge|Import|Close|Count|Replace|Attach|Fill|Rename|Barcode|Post|Undo|Remove)/;
   function post(body) {
+    var fn = body && body.fn;
+    if (fn && (CFWRX.test(fn) || isWrite(fn))) CFWR = Date.now();
+    if (APP.mode !== 'ghadaq' && fn && CFR[fn] && navigator.onLine !== false && Date.now() - CFWR > 360000 && Date.now() - OWNAT > 360000 && Date.now() > CFBAD) {
+      var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+      return fetch(CFW, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { clearTimeout(tm); if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; })
+        .catch(function (e) { clearTimeout(tm); if (!e || e.message !== 'fb') CFBAD = Date.now() + 600000; return gpost(body); });
+    }
+    return gpost(body);
+  }
+  function gpost(body) {
     return fetch(APP.exec, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new TypeError('HTTP ' + r.status); return r.text(); })
       .then(function (t) {
