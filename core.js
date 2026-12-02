@@ -479,6 +479,7 @@
     setTimeout(function () {
       if (document.hidden) return;
       var b = document.getElementById('rt-exit'); if (!b) return;
+      try { localStorage.setItem('rt_noclose', '1'); } catch (e) { /* */ }
       var m = b.querySelector('#rt-msg'); if (m) m.innerHTML = '<b style="color:#B00020">اضغط زر الرجوع في جهازك الآن للخروج</b>';
       var g = b.querySelector('#rt-go'); if (g) g.style.display = 'none';
     }, 600);
@@ -493,6 +494,9 @@
       '<div style="display:flex;gap:10px"><button id="rt-stay" style="flex:1;min-height:46px;border:0;border-radius:11px;background:' + (APP.color || '#1F4E79') + ';color:#fff;font:700 16px inherit">البقاء</button>' +
       '<button id="rt-go" style="flex:1;min-height:46px;border:1px solid #ccc;border-radius:11px;background:#fff;color:#B00020;font:700 16px inherit">خروج</button></div></div>';
     document.body.appendChild(o);
+    /* جهاز يمنع الإغلاق البرمجي (عُرف من محاولة سابقة): نعرض مباشرة أن زر الرجوع يخرج */
+    var nc = false; try { nc = localStorage.getItem('rt_noclose') === '1'; } catch (e) { /* */ }
+    if (nc) { LEAVING = true; var g0 = o.querySelector('#rt-go'); if (g0) g0.style.display = 'none'; var m0 = o.querySelector('#rt-msg'); if (m0) m0.innerHTML = (n ? m0.innerHTML + '<br>' : '') + '<b style="color:#B00020">اضغط زر الرجوع مرة أخرى للخروج</b>'; }
     document.getElementById('rt-stay').onclick = function () { LEAVING = false; LEAVE2 = false; o.remove(); arm(); };
     document.getElementById('rt-go').onclick = function () {
       LEAVING = true;
@@ -528,8 +532,9 @@
   function verTag() {
     var s = slot(); if (!s || !W.APP_VER || document.getElementById('rt-ver')) return;
     var v = document.createElement('small'); v.id = 'rt-ver'; v.textContent = 'v' + W.APP_VER;
-    v.style.cssText = 'font-size:11px;font-weight:500;opacity:.7;margin-inline-start:6px;vertical-align:middle;letter-spacing:0';
+    v.style.cssText = 'display:inline!important;font-size:11px;font-weight:500;opacity:.7;margin-inline-start:6px;vertical-align:middle;letter-spacing:0';
     var b = document.getElementById('rt-badge'); if (b && b.parentNode === s) s.insertBefore(v, b); else s.appendChild(v);
+    s.style.whiteSpace = 'nowrap'; s.style.flexShrink = '0'; /* بجانب الاسم لا أسفله */
   }
   var VT = setInterval(function () { verTag(); if (document.getElementById('rt-ver')) clearInterval(VT); }, 500);
   setTimeout(function () { clearInterval(VT); }, 30000);
