@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.38';
+window.APP_VER = '3.39';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -2829,7 +2829,14 @@ function doGSearch() {
 function vGSearch() {
   $('#view').innerHTML = '<form class="srch" onsubmit="event.preventDefault();doGSearch()"><input id="hq" type="search" autocomplete="off"><button class="btn">بحث</button></form><div id="hres">' + SPIN + '</div>';
   $('#hq').value = GQ;
-  call('webGlobalSearch', GQ).then(function (r) {
+  var tm = 0; $('#hq').oninput = function () { clearTimeout(tm); tm = setTimeout(function () { var q = $('#hq') && $('#hq').value.trim(); if (q && q.length >= 2 && q !== GQ) { GQ = q; gsRun(); } }, 250); }; /* 3.39 */
+  gsRun();
+}
+var GSEQ = 0;
+function gsRun() {
+  var my = ++GSEQ, q = GQ;
+  call('webGlobalSearch', q).then(function (r) {
+    if (my !== GSEQ || CUR !== 'gsearch' || !$('#hres')) return;
     GR = r;
     var sec = function (t, n, body) { return n ? '<div class="card"><h2>' + t + ' <small>(' + n + ')</small></h2>' + body + '</div>' : ''; };
     var h = sec('الموردون', r.sup.length, '<div class="chips2">' + r.sup.map(function (s, i) { return '<button onclick="SUP.openStmt(GR.sup[' + i + '])">' + esc(s) + '</button>'; }).join('') + '</div>') +
@@ -5055,26 +5062,46 @@ onDom(function () { tblCards(); zebraCards(); });
         var inp = o.querySelector('#u3-sq'), res = o.querySelector('#u3-sr'), tm = 0, seq = 0;
         setTimeout(function () { inp.focus(); }, 80);
         {
-            res.innerHTML = '<div style="color:#8796A5;font-size:13px">اكتب كلمة ثم اضغط بحث في لوحة المفاتيح. يبحث في الموردين والأصناف والفواتير واليومية وقيود الموردين.</div>';
+            /* 3.39: بحث فوري أثناء الكتابة (الصفاء) — Enter يفتح صفحة النتائج الكاملة */
+            var hint = '<div style="color:#8796A5;font-size:13px">ابدأ الكتابة — النتائج تظهر فورًا من الموردين والأصناف والفواتير واليومية وقيود الموردين. Enter لعرض كل النتائج.</div>';
+            res.innerHTML = hint;
+            var full = function (q) { o.remove(); try { (0, eval)('GQ=' + JSON.stringify(q)); } catch (er) { /* */ } var cur = g('CUR'), v = g('vGSearch'); if (cur === 'gsearch' && v) v(); else W.go('gsearch'); };
+            var M = function (n) { var m = g('money'); return m ? m(n) : fmt(n); };
+            var row = function (k, i, t, sm, b) { return '<div class="u3-row" data-k="' + k + '" data-i="' + i + '"><div class="t"><b>' + E(t) + '</b>' + (sm ? '<small>' + E(sm) + '</small>' : '') + '</div>' + (b ? '<small style="font-weight:700;white-space:nowrap">' + E(b) + '</small>' : '') + '</div>'; };
+            var run2 = function () {
+                var q = inp.value.trim(), my = ++seq;
+                if (q.length < 2) { res.innerHTML = hint; return; }
+                if (!res.querySelector('.u3-row')) res.innerHTML = '<div style="color:#8796A5;padding:8px 0">جارٍ البحث…</div>';
+                g('call')('webGlobalSearch', q).then(function (r) {
+                    if (my !== seq || !document.body.contains(o)) return;
+                    W.__U3S = r;
+                    var sec = function (t, a, f) { return a.length ? '<div style="font-weight:800;margin:10px 0 4px">' + t + ' (' + a.length + ')</div>' + a.slice(0, 6).map(f).join('') : ''; };
+                    var x = sec('الموردون', r.sup, function (s, i) { return row('sup', i, s, '', 'كشف الحساب'); }) +
+                        sec('الأصناف', r.items, function (s, i) { return row('it', i, s.name, s.code || '', 'الأسعار'); }) +
+                        sec('فواتير الشراء', r.inv, function (s, i) { return row('inv', i, s.sup + ' — ' + s.inv, s.date + (s.items && s.items.length ? ' · ' + s.items.join('، ') : ''), M(s.total)); }) +
+                        sec('اليومية', r.j, function (s, i) { return row('j', i, s.st, s.date, ''); }) +
+                        sec('قيود الموردين', r.s, function (s, i) { return row('s', i, s.desc || s.sid, s.sid + ' · ' + s.date, s.inc ? 'وارد ' + M(s.inc) : s.out ? 'صادر ' + M(s.out) : ''); });
+                    res.innerHTML = x ? x + '<div class="u3-row" data-k="all"><div class="t"><b style="color:#1565C0">عرض كل النتائج ←</b></div></div>' : '<div style="color:#8796A5;padding:8px 0">لا توجد نتائج لـ «' + E(q) + '»</div>';
+                }).catch(function (er) { if (my === seq) res.innerHTML = '<div style="color:#C62828">' + E(er && er.message || er) + '</div>'; });
+            };
+            inp.oninput = function () { clearTimeout(tm); tm = setTimeout(run2, 250); };
             inp.onkeydown = function (e) {
-                if (e.key !== 'Enter')
-                    return;
-                e.preventDefault();
-                var q = inp.value.trim();
-                if (q.length < 2) {
-                    msg('اكتب حرفين على الأقل', 1);
-                    return;
-                }
+                if (e.key !== 'Enter') return;
+                e.preventDefault(); var q = inp.value.trim();
+                if (q.length < 2) { msg('اكتب حرفين على الأقل', 1); return; }
+                full(q);
+            };
+            res.onclick = function (e) {
+                var r = e.target.closest('[data-k]'); if (!r) return;
+                var k = r.dataset.k, x = W.__U3S, i = +r.dataset.i, q = inp.value.trim();
+                if (k === 'all' || k === 'j') { full(q); return; }
                 o.remove();
                 try {
-                    (0, eval)('GQ=' + JSON.stringify(q));
-                }
-                catch (er) { /* */ }
-                var cur = g('CUR'), v = g('vGSearch');
-                if (cur === 'gsearch' && v)
-                    v();
-                else
-                    W.go('gsearch');
+                    if (k === 'sup') g('SUP').openStmt(x.sup[i]);
+                    else if (k === 's') g('SUP').openStmt(x.s[i].sid);
+                    else if (k === 'inv') g('openInv')(x.inv[i].key);
+                    else if (k === 'it') { (0, eval)('PQ=' + JSON.stringify(x.items[i].name)); W.go('pprice'); }
+                } catch (er) { /* */ }
             };
             return;
         }
