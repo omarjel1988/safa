@@ -36,7 +36,7 @@
   /* Cloudflare (الصفاء 3.19 / غدق 1.13): القراءات تُطلب أولًا من الخادم الجديد؛ يردّ فقط إن كانت نسخته مطابقة لآخر حفظ،
      وإلا { fb:1 } أو أي فشل ← جوجل كالمعتاد (وعند خطأ شبكة يُتجاوز 10 دقائق) */
   var CFB = 'https://safa.omarjel-1988.workers.dev', CFBAD = 0;
-  var CFR = { webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1 };
+  var CFR = { webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1, webSaleList: 1, webSalesReport: 1, webSalesToday: 1 };
   var CFG = { bootstrap: 1, account: 1, statement: 1, search: 1, monthly: 1, yearly: 1, charts: 1, prices: 1, priceIdx: 1, receipts: 1, match: 1, allSettings: 1, log: 1 };
   function cfTry(path, body) {
     var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
