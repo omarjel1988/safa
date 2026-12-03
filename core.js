@@ -796,5 +796,22 @@
     if (sv) sv.onclick = function () { var ks = [].map.call(d.querySelectorAll('[data-pk]:checked'), function (x) { return x.dataset.pk; }); if (!ks.length) { msg('اختر نوعًا واحدًا على الأقل', true); return; } sv.disabled = true; msg('…'); pushSave(ks, true).then(function () { msg('✔ تم — ستصلك رسالة تجربة الآن'); }, function (e) { msg(e.message, true); }).then(function () { sv.disabled = false; }); };
     if (off) off.onclick = function () { pushSave([], false).then(function () { msg('أُوقفت التنبيهات على هذا الجهاز'); }, function (e) { msg(e.message, true); }); };
   }
-  W.RT = { pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* 3.37: رابط كشف الحساب (يتحدث تلقائيًا من الخادم الجديد) */
+  function share(name, del) {
+    return fetch(CFB + '/share', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: LAPP, tok: tokNow(), name: name, del: del ? 1 : 0 }) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error('تعذّر إنشاء الرابط'); return j; });
+  }
+  function shareBox(box, name) {
+    if (!box) return;
+    box.innerHTML = '<div style="margin-top:8px;opacity:.8">… جارٍ إنشاء الرابط</div>';
+    share(name).then(function (j) {
+      var msg = 'كشف حساب ' + name + ' (يتحدث تلقائيًا):\n' + j.url;
+      box.innerHTML = '<div style="margin-top:8px;padding:10px;border:1px dashed #9ca3af;border-radius:10px"><div style="direction:ltr;text-align:left;word-break:break-all;font-size:13px">' + j.url + '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">واتساب</a><button class="btn sec sm" data-x="cp">نسخ الرابط</button><a class="btn sec sm" target="_blank" rel="noopener" href="' + j.url + '">فتح</a><button class="btn sec sm" data-x="del">إلغاء الرابط</button></div>' +
+        '<div style="font-size:12px;opacity:.75;margin-top:6px">من معه الرابط يرى هذا الكشف فقط. «إلغاء الرابط» يوقفه، والإنشاء بعده يعطي رابطًا جديدًا.</div></div>';
+      box.querySelector('[data-x="cp"]').onclick = function (e) { try { navigator.clipboard.writeText(j.url); e.target.textContent = '✔ نُسخ'; } catch (x) { /* */ } };
+      box.querySelector('[data-x="del"]').onclick = function () { if (!confirm('إلغاء رابط كشف ' + name + '؟ لن يفتح بعدها.')) return; share(name, true).then(function () { box.innerHTML = '<div style="margin-top:8px">أُلغي الرابط.</div>'; }); };
+    }, function (e) { box.innerHTML = '<div style="margin-top:8px;color:#C62828">' + e.message + '</div>'; });
+  }
+  W.RT = { share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();

@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.36';
+window.APP_VER = '3.37';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -826,7 +826,7 @@ var SUP = (function () {
   var EXP = {};
   function csvText(head, rows) { var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }; return '﻿' + [head].concat(rows).map(function (r) { return r.map(q).join(','); }).join('\r\n'); }
   function exportBar(id, pdf) {
-    return '<div class="row noprint" style="margin-top:12px">' + (pdf ? '<button class="btn sm" data-act="exp-pdf" data-id="' + id + '">PDF للمشاركة</button>' : '') +
+    return '<div class="row noprint" style="margin-top:12px">' + (pdf ? '<button class="btn sm" data-act="exp-pdf" data-id="' + id + '">PDF للمشاركة</button><button class="btn sm" data-act="exp-link" data-id="' + id + '">🔗 رابط يتحدث تلقائيًا</button>' : '') +
       '<button class="btn sec sm" data-act="exp-csv" data-id="' + id + '">حفظ CSV (Excel)</button><button class="btn sec sm" data-act="exp-print" data-id="' + id + '">طباعة</button>' +
       '<button class="btn sec sm" data-act="exp-copy" data-id="' + id + '">نسخ الجدول</button></div><div id="pdf-' + id + '" class="noprint"></div>';
   }
@@ -838,6 +838,7 @@ var SUP = (function () {
       return;
     }
     if (kind === 'print') { window.print(); return; }
+    if (kind === 'link') { RT.shareBox(document.getElementById('pdf-' + id), x.pdf.name); return; }
     if (kind === 'pdf') {
       var box = document.getElementById('pdf-' + id); busy(btn, true); box.innerHTML = '<div class="note"><span class="spin"></span>جارٍ إنشاء ملف PDF…</div>';
       scall('webSupPdf', x.pdf).then(function (r) { busy(btn, false); box.innerHTML = '<a class="lnk" href="' + esc(r.url) + '" target="_blank" rel="noopener">فتح كشف الحساب PDF ومشاركته ←</a>'; },

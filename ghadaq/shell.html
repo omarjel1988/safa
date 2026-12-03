@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.24';
+window.APP_VER = '1.25';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -348,7 +348,7 @@ async function stmt() {
     <div class='wide'><label>كلمة البحث (اختياري)</label><input id='kq' placeholder='كلمة من البيان أو مبلغ'></div>
     <div><label>من تاريخ</label><input type='date' id='kf'></div><div><label>إلى تاريخ</label><input type='date' id='kt'></div>
     <div><label>نوع الحركة</label><select id='kk'><option value=''>الكل</option><option value='out'>صادر فقط</option><option value='in'>وارد فقط</option></select></div>
-    <div class='btns'><button class='btn' onclick='runStmt()'>عرض</button><button class='btn sec' onclick='window.print()'>طباعة</button><button class='btn org' onclick='pdfM()'>PDF / واتساب</button></div></div>
+    <div class='btns'><button class='btn' onclick='runStmt()'>عرض</button><button class='btn sec' onclick='window.print()'>طباعة</button><button class='btn org' onclick='pdfM()'>PDF / واتساب</button><button class='btn sec' onclick='linkM()'>🔗 رابط يتحدث تلقائيًا</button></div></div>
     <div class='mut' style='font-size:12.5px;margin-top:8px'>اختر حسابًا واضغط «عرض» لكشف الحساب كاملًا مع الرصيد، أو اكتب كلمة بحث أو اختر «الكل» للبحث في القيود.</div></div><div id='kr'></div>`;
   $('#kq').onkeydown = e => { if (e.key === 'Enter') runStmt(); };
 }
@@ -1069,6 +1069,13 @@ const editM9 = editM, delM9 = delM;
 editM = function (i) { if (S.rows[i] && S.rows[i].ar) return toast('القيد مؤرشف. لتعديله استرجع السنة من صفحة الأرشيف', 1); return editM9(i); };
 delM = function (i) { if (S.rows[i] && S.rows[i].ar) return toast('القيد مؤرشف. لحذفه استرجع السنة من صفحة الأرشيف', 1); return delM9(i); };
 
+/* 1.25: رابط كشف الحساب المباشر */
+function linkM() {
+  const acc = v('ka');
+  if (!acc || acc === 'الكل') { toast('اختر حسابًا أولًا'); return; }
+  openM(`<h2>رابط كشف حساب: ${esc(acc)}</h2><p class='mut'>صفحة يفتحها صاحب الحساب من الرابط، وتتحدث تلقائيًا مع كل قيد.</p><div id='lnkbox'></div><div class='btns' style='margin-top:12px'><button class='btn sec' onclick='closeM()'>إغلاق</button></div>`);
+  RT.shareBox($('#lnkbox'), acc);
+}
 /* ---------- PDF / واتساب ---------- */
 function pdfM() {
   openM(`<h2>كشف حساب PDF</h2><p class='mut'>ينشئ ملف PDF للحساب والفترة المختارة، ثم تقدر تحمّله أو تشاركه على واتساب مباشرة.</p>
