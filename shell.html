@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.44';
+window.APP_VER = '3.45';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1201,6 +1201,10 @@ function vInv() {
   setTimeout(function () { fxHook('#idate', '#icur', '#irate', '#iratew', E && (E.cur || E.arate)); }, 0);
   $('#ipay').onchange = payNote; payNote();
   if (E) E.lines.forEach(function (l) { addInvLine({ name: l.item, code: l.code, price: +(l.price / (E.cur ? E.rate : 1)).toFixed(6), qty: l.qty, base: l.base ? +(l.base / (E.cur ? E.rate : 1)).toFixed(6) : '' }); });
+  else if (INVPRE) { /* 3.45: من طلبية */
+    var P0 = INVPRE; $('#isup').value = P0.sup; P0.lines.forEach(function (l) { addInvLine({ name: l.n, code: l.c, price: l.p || '', qty: l.q }); });
+    var bx = document.createElement('div'); bx.className = 'card'; bx.style.border = '2px solid var(--grn)'; bx.innerHTML = '<b>📦 من طلبية ' + esc(P0.sup) + '</b> — راجع الكميات والأسعار حسب الفاتورة الفعلية، ثم احفظ.'; $('#view').insertBefore(bx, $('#view').firstChild);
+  }
   else addInvLine();
   calcInv();
 }
@@ -1386,13 +1390,54 @@ function saveInv(confirmDup) {
     var done = function (extra) {
       busy(btn, false); toast(r.msg + (extra || ''), extra && extra.indexOf('تعذّر') > -1 ? 'err' : 'ok');
       INVEDIT = null; SUP.quiet(); DASH = null;
-      reboot(function () { if (E) openInv(r.key); else if (CUR === 'inv') vInv(); });
+      if (INVPRE && INVPRE.ord) { ordKeep(ordList().filter(function (o) { return o.id !== INVPRE.ord; })); } INVPRE = null;
+      var ML = p.lines.map(function (l) { return { c: String(l.code || '').trim(), n: String(l.name || '').trim() }; });
+      reboot(function () { if (E) openInv(r.key); else if (CUR === 'inv') vInv(); setTimeout(function () { marginCheck(ML); }, 300); });
     };
     if (file) { btn.textContent = 'جارٍ رفع الصورة…'; uploadPhoto(r.key, file).then(function () { done(' مع الصورة'); }, function (e) { done(' (تعذّر رفع الصورة: ' + errMsg(e) + ')'); }); }
     else done('');
   }).catch(function (e) { busy(btn, false); toast(errMsg(e), 'err'); });
 }
 
+/* 3.45: حماية هامش الربح — بعد فاتورة الشراء: الأصناف ذات السعر اليدوي (أو سعر وحدة يدوي) الأقل من السعر التلقائي بالتكلفة الجديدة */
+var MCK = [];
+function marginCheck(lines) {
+  if (!can('sales', 'v')) return;
+  SB = null;
+  sbLoad(function () {
+    if (!SB || !SB.money) return;
+    var seen = {}; MCK = [];
+    lines.forEach(function (l) {
+      var x = (l.c && SBX.c[l.c.toLowerCase()]) || SB.items.filter(function (y) { return y.n === l.n; })[0]; if (!x || seen[x.n]) return; seen[x.n] = 1;
+      var bad = [];
+      if (x.pr > 0 && x.auto > 0 && x.pr < x.auto) bad.push({ u: 'حبة', k: 1, cur: x.pr, nw: x.auto });
+      (x.un || []).forEach(function (y) { var rn = (SB.set && SB.set.rnd) || 100, a = Math.ceil(x.auto * y.n / rn) * rn; if (y.p > 0 && x.auto > 0 && y.p < a) bad.push({ u: y.u, k: y.n, cur: y.p, nw: a }); });
+      if (bad.length) MCK.push({ x: x, bad: bad });
+    });
+    if (!MCK.length) return;
+    var o = document.createElement('div'); o.className = 'dpop'; o.id = 'mckpop';
+    o.innerHTML = '<div class="dbox" style="max-width:600px"><div class="dhd" style="background:linear-gradient(135deg,#E65100,#EF6C00)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>⚠️ أسعار بيع أقل من التكلفة الجديدة</b><span style="min-width:40px"></span></div><div class="dbd">' +
+      '<div class="note" style="margin-top:0">ارتفعت تكلفة هذه الأصناف بهذه الفاتورة، وسعر بيعها اليدوي صار أقل من التكلفة + نسبة الربح.</div>' +
+      MCK.map(function (m, i) {
+        return '<div class="phl" style="cursor:default;align-items:center"><span>' + thumb(m.x.c, m.x.n, 's') + esc(m.x.n) + '<small>تكلفة القطعة الآن ' + ls0(m.x.cost) + ' ل.س' + m.bad.map(function (b) { return ' · ' + (b.k > 1 ? esc(b.u) + ' (' + b.k + ')' : 'الحبة') + ': ' + ls0(b.cur) + ' ← <b style="color:#2E7D32">' + ls0(b.nw) + '</b>'; }).join('') + '</small></span><button class="btn grn sm" onclick="marginFix(' + i + ',this)">اعتمد</button></div>';
+      }).join('') +
+      '<div class="row" style="margin-top:10px"><button class="btn grn" onclick="marginAll(this)">اعتمد الأسعار الجديدة للكل</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">لاحقًا</button></div></div></div>';
+    o.onclick = function (e) { if (e.target === o) o.remove(); };
+    document.body.appendChild(o);
+  }, true).catch(function () { });
+}
+function marginFix(i, b) {
+  var m = MCK[i]; if (!m || m.done) return Promise.resolve(); var x = m.x; if (b) busy(b, true);
+  var nwPr = x.pr > 0 ? (m.bad.filter(function (q) { return q.k === 1; })[0] || {}).nw || x.pr : '';
+  var un = (x.un || []).map(function (y) { var q = m.bad.filter(function (z) { return z.k === y.n && z.u === y.u; })[0]; return { u: y.u, n: y.n, p: q ? q.nw : y.p, bc: y.bc || [] }; });
+  return call('webItemSaleSet', { c: x.c, n: x.n, pp: x.ppg ? '' : x.pp, mk: x.mks ? x.mk : '', pr: nwPr, bc: (x.bc || []).join(', '), un: un }).then(function (r) {
+    if (r && r.ok === false) throw new Error(r.msg); m.done = 1; if (b) { b.textContent = '✓'; b.disabled = true; }
+  }, function (e) { if (b) busy(b, false); toast(errMsg(e), 'err'); throw e; });
+}
+function marginAll(b) {
+  busy(b, true); var k = 0, next = function () { if (k >= MCK.length) { toast('✓ حُدّثت الأسعار', 'ok'); var p = $('#mckpop'); if (p) p.remove(); SB = null; return; } var i = k++; return marginFix(i, $$('#mckpop .phl button')[i]).then(next, next); };
+  next();
+}
 /* صورة الفاتورة: تصغير قبل الرفع لتسريع الإرسال من الآيباد */
 function imgData(file) {
   return new Promise(function (res, rej) {
@@ -2566,10 +2611,10 @@ function sinsBody() {
       (r.ip.length ? r.ip.map(function (x) { return row(esc(x.n), ls0(x.p) + ' <small>ل.س</small>', spark(x.ser) + '<br>' + ls0(x.q) + ' قطعة · مبيعات ' + ls0(x.s) + ' · هامش ' + (x.s ? Math.round(x.p / x.s * 1000) / 10 : 0) + '%'); }).join('') : '<div class="muted">لا توجد بيانات</div>') + '</div>';
   }
   if (SINT === 'fc') {
-    return '<div class="card"><h2>توقع نفاد المخزون</h2><div class="note" style="margin-top:0">الرصيد الحالي ÷ متوسط البيع اليومي في آخر 30 يومًا. تظهر الأصناف المجرودة التي ستنفد خلال 45 يومًا أو نفدت.</div>' +
+    return ordSaved() + '<div class="card"><h2>توقع نفاد المخزون</h2>' + (r.fc.length ? '<div class="row" style="margin:0 0 8px"><button class="btn grn sm" onclick="ordMake()">📦 إنشاء طلبية من المحدد</button><button class="btn sec sm" onclick="$$(\'.fco\').forEach(function(c){c.checked=!c.checked})">عكس التحديد</button></div>' : '') + '<div class="note" style="margin-top:0">الرصيد الحالي ÷ متوسط البيع اليومي في آخر 30 يومًا. تظهر الأصناف المجرودة التي ستنفد خلال 45 يومًا أو نفدت.</div>' +
       (r.fc.length ? r.fc.map(function (x) {
         var c = x.days <= 0 ? 'var(--red)' : x.days <= 7 ? '#C62828' : x.days <= 14 ? '#EF6C00' : 'inherit', d = x.days <= 0 ? 'نفد' : x.days < 1 ? 'اليوم' : 'بعد ' + Math.round(x.days) + ' يوم';
-        return row(esc(x.n), '<span style="color:' + c + '">' + d + '</span>', 'الباقي ' + ls0(x.st) + ' · يُباع ' + x.rate + ' يوميًا (' + ls0(x.q30) + ' في 30 يومًا)' + (x.pp > 1 ? ' · اطلب ≈ ' + Math.ceil(x.rate * 30 / x.pp) + ' ' + esc(x.u || 'علبة') + ' لشهر' : '') + (x.v != null ? ' · قيمة شهر ' + ls0(x.v) + ' ل.س' : ''));
+        return row('<label style="display:inline-flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" class="fco" data-i="' + r.fc.indexOf(x) + '"' + (x.days <= 14 ? ' checked' : '') + ' style="width:18px;height:18px">' + thumb(x.c, x.n, 's') + esc(x.n) + '</label>', '<span style="color:' + c + '">' + d + '</span>', 'الباقي ' + ls0(x.st) + ' · يُباع ' + x.rate + ' يوميًا (' + ls0(x.q30) + ' في 30 يومًا)' + (x.pp > 1 ? ' · اطلب ≈ ' + Math.ceil(x.rate * 30 / x.pp) + ' ' + esc(x.u || 'علبة') + ' لشهر' : '') + (x.v != null ? ' · قيمة شهر ' + ls0(x.v) + ' ل.س' : ''));
       }).join('') : '<div class="muted">لا أصناف مهددة بالنفاد قريبًا 👍</div>') + '</div>';
   }
   if (SINT === 'cs') {
@@ -2593,6 +2638,58 @@ function sinsBody() {
     '<div class="card"><h2>المبيعات حسب الساعة</h2>' + chartSvg(H.map(function (x) { return String(x.h); }), [{ n: 'المبيعات (ل.س)', c: '#B23A48', fm: lsy, v: H.map(function (x) { return x.s; }) }]) + '</div>' +
     '<div class="card"><h2>خريطة الازدحام (عدد الفواتير)</h2>' + heat + '<div class="note">كلما كان اللون أغمق كان عدد الفواتير أكثر في ذلك اليوم والساعة — مفيد لتحديد أوقات الدوام والتزويد.</div></div>';
 }
+/* ---------- 3.45: الطلبيات — من توقع النفاد إلى رسالة للمورد ثم فاتورة شراء ---------- */
+var ORD = null;
+function ordList() { try { return JSON.parse(localStorage.getItem('safa_orders') || '[]') || []; } catch (e) { return []; } }
+function ordKeep(L) { try { localStorage.setItem('safa_orders', JSON.stringify(L.slice(0, 40))); } catch (e) { /* */ } }
+function ordUnit(x) { return x.pp > 1 ? (String(x.u || '').split(/\s+/)[0] || 'طرد') : 'حبة'; }
+function ordMake() {
+  var F = SINS && SINS.fc || [], L = $$('.fco').filter(function (c) { return c.checked; }).map(function (c) { return F[+c.getAttribute('data-i')]; }).filter(Boolean);
+  if (!L.length) { toast('حدد صنفًا واحدًا على الأقل', 'err'); return; }
+  ORD = L.map(function (x) {
+    var ps = {}; (x.sups || []).forEach(function (s, i) { if (x.sp) ps[s] = x.sp[i]; });
+    return { n: x.n, c: x.c, u: ordUnit(x), pp: x.pp || 1, q: Math.max(1, Math.ceil(x.rate * 30 / Math.max(1, x.pp || 1))), sup: (x.sups && x.sups[0]) || x.ls || '', sups: (x.sups && x.sups.length ? x.sups : (x.ls ? [x.ls] : [])), ps: ps, lp: x.lp, ls: x.ls };
+  });
+  ordPop();
+}
+function ordPop() {
+  var old = $('#ordpop'); if (old) old.remove();
+  var o = document.createElement('div'); o.className = 'dpop'; o.id = 'ordpop';
+  var G = {}; ORD.forEach(function (x, i) { (G[x.sup || '—'] = G[x.sup || '—'] || []).push(i); });
+  o.innerHTML = '<div class="dbox" style="max-width:640px"><div class="dhd" style="background:linear-gradient(135deg,#8E2440,#B23A48)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>📦 طلبية جديدة</b><span style="min-width:40px"></span></div><div class="dbd">' +
+    '<div class="note" style="margin-top:0">الكمية المقترحة تكفي 30 يومًا حسب سرعة البيع. الأرخص يُختار تلقائيًا، ويمكنك تغيير المورد أو الكمية.</div>' +
+    Object.keys(G).map(function (s) {
+      return '<div class="card" style="margin:10px 0"><div class="row" style="justify-content:space-between;align-items:center"><b>🏪 ' + esc(s) + '</b>' + (s !== '—' ? '<div class="row" style="gap:6px"><button class="btn sec sm" onclick="ordSend(' + esc(JSON.stringify(s)) + ')">واتساب</button><button class="btn grn sm" onclick="ordSave(' + esc(JSON.stringify(s)) + ')">حفظ الطلبية</button></div>' : '') + '</div>' +
+        G[s].map(function (i) {
+          var x = ORD[i];
+          return '<div class="phl" style="cursor:default;gap:8px;align-items:center"><span style="flex:1">' + thumb(x.c, x.n, 's') + esc(x.n) + '<small>' + esc(x.c) + (x.pp > 1 ? ' · ' + esc(x.u) + ' = ' + x.pp + ' قطعة' : '') + (x.ps[x.sup] ? ' · آخر سعر عنده ' + money(x.ps[x.sup]) : '') + '</small></span>' +
+            '<input type="number" min="0" value="' + x.q + '" style="width:70px" onchange="ORD[' + i + '].q=Math.max(0,+this.value||0)"><small>' + esc(x.u) + '</small>' +
+            (x.sups.length > 1 ? '<select style="width:auto" onchange="ORD[' + i + '].sup=this.value;ordPop()">' + x.sups.map(function (y) { return '<option' + (y === x.sup ? ' selected' : '') + '>' + esc(y) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+        }).join('') + '</div>';
+    }).join('') + (G['—'] ? '<div class="note">أصناف «—» لم تُشترَ من قبل؛ أضفها يدويًا لطلبية المورد المناسب.</div>' : '') + '</div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+function ordText(sup, lines) { return 'طلبية مكتبة الصفاء — ' + (B.today || '') + '\nالسادة ' + sup + ' المحترمين، نرجو تجهيز:\n' + lines.map(function (x, k) { return (k + 1) + '. ' + x.n + (x.c ? ' (' + x.c + ')' : '') + ': ' + x.q + ' ' + x.u; }).join('\n') + '\nوشكرًا.'; }
+function ordOf(sup) { return ORD.filter(function (x) { return x.sup === sup && x.q > 0; }).map(function (x) { return { n: x.n, c: x.c, q: x.q, u: x.u, p: x.ps[sup] || '' }; }); }
+function ordSend(sup, lines) { lines = lines || ordOf(sup); if (!lines.length) return; open('https://wa.me/?text=' + encodeURIComponent(ordText(sup, lines)), '_blank'); }
+function ordSave(sup) {
+  var lines = ordOf(sup); if (!lines.length) { toast('لا كميات', 'err'); return; }
+  var L = ordList(); L.unshift({ id: Date.now(), at: B.today || '', sup: sup, lines: lines }); ordKeep(L);
+  ORD = ORD.filter(function (x) { return x.sup !== sup; }); toast('✓ حُفظت طلبية ' + sup, 'ok');
+  if (ORD.length) ordPop(); else { var p = $('#ordpop'); if (p) p.remove(); }
+  if (CUR === 'sins') sinsDraw();
+}
+function ordSaved() {
+  var L = ordList(); if (!L.length) return '';
+  return '<div class="card"><h2>📦 الطلبيات المفتوحة (' + L.length + ')</h2>' + L.map(function (o, i) {
+    return '<div class="phl" style="cursor:default"><span>' + esc(o.sup) + '<small>' + esc(o.at) + ' · ' + o.lines.length + ' صنف: ' + esc(o.lines.slice(0, 3).map(function (x) { return x.n; }).join('، ')) + (o.lines.length > 3 ? '…' : '') + '</small></span>' +
+      '<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sec sm" onclick="ordSend(ordList()[' + i + '].sup,ordList()[' + i + '].lines)">واتساب</button>' + (can('pur', 'a') ? '<button class="btn grn sm" onclick="ordToInv(' + i + ')">وصلت ← فاتورة</button>' : '') + '<button class="btn sec sm" onclick="ordDel(' + i + ')">✕</button></span></div>';
+  }).join('') + '<div class="note">الطلبيات محفوظة على هذا الجهاز. «وصلت» يفتح فاتورة شراء معبّأة بالأصناف والكميات وآخر الأسعار، تراجعها ثم تحفظها.</div></div>';
+}
+function ordDel(i) { if (!confirm('حذف الطلبية؟')) return; var L = ordList(); L.splice(i, 1); ordKeep(L); sinsDraw(); }
+var INVPRE = null;
+function ordToInv(i) { var L = ordList(), o = L[i]; if (!o) return; INVPRE = { sup: o.sup, lines: o.lines, ord: o.id }; INVEDIT = null; go('inv'); }
 function srepList() {
   var r = SREP, row = function (a, b2, c) { return '<div class="phl" style="cursor:default"><span>' + a + (c ? '<small>' + c + '</small>' : '') + '</span><b>' + b2 + '</b></div>'; };
   var it = function (x, main) { return row(esc(x.n), main, (x.c ? esc(x.c) + ' · ' : '') + ls0(x.q) + ' قطعة · ' + ls0(x.s) + ' ل.س' + (x.p != null ? ' · ربح ' + ls0(x.p) + (x.m != null ? ' (' + x.m + '%)' : '') : '') + (x.nc ? ' · ' + x.nc + ' بلا تكلفة' : '')); };
