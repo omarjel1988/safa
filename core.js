@@ -36,6 +36,7 @@
   /* Cloudflare (الصفاء 3.19 / غدق 1.13): القراءات تُطلب أولًا من الخادم الجديد؛ يردّ فقط إن كانت نسخته مطابقة لآخر حفظ،
      وإلا { fb:1 } أو أي فشل ← جوجل كالمعتاد (وعند خطأ شبكة يُتجاوز 10 دقائق) */
   var CFB = 'https://safa.omarjel-1988.workers.dev', CFBAD = 0;
+  var DEVID = (function () { try { var k = 'rt_dev_' + APP.id, v = localStorage.getItem(k); if (!v) { v = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, v); } return v; } catch (e) { return ''; } })();
   var CFR = { webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1, webSaleList: 1, webSalesReport: 1, webSalesToday: 1 };
   var CFG = { bootstrap: 1, account: 1, statement: 1, search: 1, monthly: 1, yearly: 1, charts: 1, prices: 1, priceIdx: 1, receipts: 1, match: 1, allSettings: 1, log: 1 };
   function cfTry(path, body) {
@@ -79,6 +80,7 @@
   }
   function cfW(body) {
     var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
+    body.dev = DEVID;
     return fetch(CFB + '/w', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
       .then(function (r) { return r.json(); }, function (e) { clearTimeout(tm); CFBAD = Date.now() + 600000; throw e; })
       .then(function (j) { clearTimeout(tm); if (!j || !j.q) throw new Error('fb'); return j; });
@@ -350,7 +352,7 @@
   var OWNAT = 0, KNOWN = null, VERAT = 0;
   function tokNow() { if (APP.mode === 'ghadaq') { var S = gS(); return S && S.tok ? S.tok : ''; } return W.TOK || ''; }
   function verCheck(own) {
-    if (!live() || !navigator.onLine || document.hidden || (!own && Date.now() - VERAT < 50000)) return;
+    if (!live() || !navigator.onLine || document.hidden || (!own && Date.now() - VERAT < 50000) || (!own && Date.now() > CFBAD)) return;
     VERAT = Date.now();
     var t = tokNow();
     post(APP.mode === 'ghadaq' ? { a: ['ver' + (t ? '#' + t : ''), []] } : { fn: 'webVer', args: [t] }).then(function (v) {
@@ -360,6 +362,28 @@
       if (k !== KNOWN) { KNOWN = k; newData(); }
     }).catch(function () { /* */ });
   }
+  /* تحديث البيانات المعروضة (نفس زر «توجد بيانات جديدة») */
+  function refreshNow() {
+    try { if (APP.mode === 'ghadaq') { var S = gS(); if (S) { S.cache = {}; S.pidx = null; S.charts = null; } if (W.boot) W.boot(); if (W.go && S) W.go(S.page); } else { if (W.qClear) W.qClear(); W.DASH = null; if (W.refreshView) W.refreshView(); } } catch (e) { /* */ }
+  }
+  /* الصفاء 3.32 / غدق 1.20: تحديث لحظي — يسأل الخادم الجديد كل 4 ثوانٍ عن «نسخة البيانات»؛ إن غيّرها جهاز آخر تُحدَّث الشاشة تلقائيًا
+     (وإن كنت تكتب أو في نافذة مفتوحة يظهر شريط «بيانات جديدة» بدل مقاطعتك) */
+  var DVN = null, DVBUSY = false;
+  function dvCheck() {
+    if (DVBUSY || !live() || document.hidden || navigator.onLine === false || Date.now() < CFBAD) return;
+    DVBUSY = true;
+    fetch(CFB + '/dv?app=' + (APP.mode === 'ghadaq' ? 'gh' : 'safa'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      DVBUSY = false; var n = d && d.n;
+      if (DVN === null || n === DVN) { DVN = n; return; }
+      DVN = n;
+      if ((d.dev && d.dev === DEVID) || Date.now() - OWNAT < 15000) return;
+      var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      if (typing || topOv() || document.querySelector('#ov[style*="flex"],.modal.open')) newData();
+      else refreshNow();
+    }, function () { DVBUSY = false; });
+  }
+  setInterval(dvCheck, 4000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(dvCheck, 300); });
   function newData() {
     if (document.getElementById('rt-new')) return;
     var b = document.createElement('div'); b.id = 'rt-new';
@@ -367,7 +391,7 @@
     b.textContent = '🔄 توجد بيانات جديدة من جهاز آخر — اضغط للتحديث';
     b.onclick = function () {
       b.remove();
-      try { if (APP.mode === 'ghadaq') { var S = gS(); if (S) { S.cache = {}; S.pidx = null; S.charts = null; } if (W.boot) W.boot(); if (W.go && S) W.go(S.page); } else { if (W.qClear) W.qClear(); W.DASH = null; if (W.refreshView) W.refreshView(); } } catch (e) { /* */ }
+      refreshNow();
     };
     document.body.appendChild(b);
   }
