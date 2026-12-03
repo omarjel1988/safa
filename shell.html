@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.40';
+window.APP_VER = '3.41';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1942,7 +1942,32 @@ function posDev() {
   if (!d) { d = 'ABCDEFGHJKLMNPRSTUVWXYZ'.charAt(Math.floor(Math.random() * 23)) + Math.floor(Math.random() * 10); try { localStorage.setItem('safa_pos_dev', d); } catch (e) { /* */ } }
   return d;
 }
-function posNo() { var n = (Number(lsJ('safa_pos_n', 0)) || 0) + 1; lsS('safa_pos_n', n); return posDev() + '-' + ('000' + n).slice(-4); }
+/* 3.41 البيع من عدة أجهزة: العدّاد لا يقل عن أعلى رقم وصل للخادم لهذه البادئة (لو مُسحت بيانات الجهاز)، ووسم الجهاز يميّز الأجهزة المتشابهة */
+function posTag() { var d = secDev(); return (d.n + ' #' + String(d.id).slice(-4)).slice(0, 40); }
+function posNo() { var pf = posDev(), sv = SB && SB.nx && Number(SB.nx[pf]) || 0, n = Math.max(Number(lsJ('safa_pos_n', 0)) || 0, sv) + 1; lsS('safa_pos_n', n); return pf + '-' + ('000' + n).slice(-4); }
+/* بادئة الجهاز مستعملة من جهاز آخر؟ اختر بادئة جديدة غير مستعملة (قبل أول فاتورة بالبادئة الجديدة) */
+function posPfxCheck() {
+  if (!SB || !SB.pd) return; var pf = posDev(), me = posTag(), L = SB.pd[pf] || [];
+  if (!L.some(function (x) { return /#\w{4}$/.test(x) && x !== me; })) return;
+  var used = Object.keys(SB.nx || {}), A = 'ABCDEFGHJKLMNPRSTUVWXYZ', d = '';
+  for (var i = 0; i < 300 && (!d || used.indexOf(d) > -1); i++) d = A.charAt(Math.floor(Math.random() * 23)) + Math.floor(Math.random() * 10);
+  try { localStorage.setItem('safa_pos_dev', d); } catch (e) { /* */ } lsS('safa_pos_n', 0);
+}
+/* لوحة «كل الأجهزة اليوم» في شاشة البيع */
+function posAll() {
+  var box = $('#posall'); if (!box) return;
+  call('webSalesToday').then(function (r) {
+    box = $('#posall'); if (!box || CUR !== 'pos' || !r) return; var D = r.devs || [];
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><b>📡 كل الأجهزة اليوم</b><b>' + ls0(r.s) + ' <small>ل.س · ' + r.n + ' فاتورة</small></b></div>' +
+      (D.length ? D.map(function (x) { return '<div class="phl" style="cursor:default"><span>' + esc(x.dev) + (x.user ? ' — ' + esc(x.user) : '') + '<small>' + x.n + ' فاتورة' + (x.last ? ' · آخرها ' + esc(x.last) : '') + '</small></span><b>' + ls0(x.s) + '</b></div>'; }).join('') : '<div class="note" style="margin:4px 0 0">لا مبيعات اليوم بعد.</div>');
+  }).catch(function () { });
+}
+/* جهاز آخر غيّر البيانات وأنت في شاشة البيع: حدّث المخزون والأرقام بهدوء دون لمس السلة (يُستدعى من core.js) */
+window.RT_DV = function () {
+  if (CUR !== 'pos') return false;
+  sbLoad(function (fresh) { if (fresh && CUR === 'pos') { posTop(); posLines(); posAll(); } }, true).catch(function () { });
+  return true;
+};
 function posCart() { if (!POSD) POSD = lsJ('safa_pos_cart', null) || { lines: [], cust: '', date: '' }; return POSD; }
 function posKeep() { lsS('safa_pos_cart', POSD); }
 function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -1960,10 +1985,12 @@ function vPos() {
     (C.ret ? '<div class="note" style="margin:0 0 6px;color:var(--red)"><b>فاتورة مرتجع:</b> الكميات ترجع للمخزون، والمبلغ يُخصم من مبيعات اليوم في اليومية.</div>' : '') +
     '<div id="posl"></div></div>' +
     '<div class="card"><h2>فواتير اليوم على هذا الجهاز</h2><div id="posh"></div></div>' +
+    '<div class="card" id="posall"></div>' +
     '<div class="bar"><div class="tot">الإجمالي<b id="post">0</b></div><button class="btn grn" id="possv" onclick="posSave()">حفظ الفاتورة</button></div>';
   posLines(); posHist(); posHistSync();
   $('#posl').innerHTML = '<div class="posem"><span class="spin"></span> جارٍ تجهيز الأصناف…</div>';
-  sbLoad(function () { if (CUR !== 'pos') return; posTop(); posLines(); }).catch(function (e) { if (!SB) $('#posl').innerHTML = '<div class="posem">' + esc(errMsg(e)) + '</div>'; });
+  posAll();
+  sbLoad(function () { posPfxCheck(); if (CUR !== 'pos') return; posTop(); posLines(); }).catch(function (e) { if (!SB) $('#posl').innerHTML = '<div class="posem">' + esc(errMsg(e)) + '</div>'; });
   bcWarm();
 }
 function posTop() {
@@ -2060,7 +2087,7 @@ function posSave() {
   var cu = String(C.cust || '').trim();
   var sg = C.ret ? -1 : 1, sub = C.lines.reduce(function (s, l) { return s + l.q * l.p; }, 0), dc = posDisc(sub);
   var p = { id: posDev() + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), no: (C.ret ? 'R' : '') + posNo(), date: $('#posd').value || todayStr(), cust: cu, t: Date.now(),
-    dev: secDev().n, lines: C.lines.map(function (l) { return { c: l.c, n: l.n, q: sg * l.q, p: l.p, u: l.k > 1 ? l.u : '', k: l.k || 1 }; }) };
+    dev: posTag(), lines: C.lines.map(function (l) { return { c: l.c, n: l.n, q: sg * l.q, p: l.p, u: l.k > 1 ? l.u : '', k: l.k || 1 }; }) };
   if (dc) p.lines.push({ c: '#DISC', n: 'خصم' + (/%/.test(C.disc) ? ' ' + C.disc : ''), q: 1, p: -dc, u: '', k: 1 });
   var tot = p.lines.reduce(function (s, l) { return s + l.q * l.p; }, 0);
   var H = lsJ('safa_pos_inv', []);

@@ -464,6 +464,7 @@
       if (DVN === null || n === DVN) { DVN = n; return; }
       DVN = n; locSoon();
       if ((d.dev && d.dev === DEVID) || Date.now() - OWNAT < 15000) return;
+      try { if (W.RT_DV && W.RT_DV()) return; } catch (e) { /* 3.41 */ }
       var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
       if (typing || topOv() || document.querySelector('#ov[style*="flex"],.modal.open')) newData();
       else refreshNow();
