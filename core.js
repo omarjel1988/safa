@@ -145,8 +145,12 @@
       return p.then(function () { if (x[1] && !LOC.data) { try { var o = JSON.parse(x[1]); LOC.data = o.data; LOC.ver = o.ver; LOC.at = o.at; } catch (e) { /* */ } } });
     }).then(function () { setTimeout(locRefresh, 2500); });
   }, 1200);
-  var LOCT = null;
-  function locSoon() { clearTimeout(LOCT); LOCT = setTimeout(locRefresh, 2500); }
+  /* توفير الإنترنت: التحميل الكامل عند الفتح وعودة الاتصال، ومع تغييرات الأجهزة الأخرى مرة كل 15 دقيقة على الأكثر؛ عمليات هذا الجهاز تُطبَّق على النسخة مباشرة */
+  var LOCT = null, LOCSV = null;
+  function locSoon(now) { clearTimeout(LOCT); var w = now ? 1500 : Math.max(2500, LOC.at + 15 * 60000 - Date.now()); LOCT = setTimeout(locRefresh, w); }
+  function locSaveSoon() { clearTimeout(LOCSV); LOCSV = setTimeout(locSave, 3000); }
+  function locOwn(c) { if (!LOC.L || !LOC.data) return; try { var d = locClone(LOC.data); if (locApply(d, c)) { LOC.data = d; locSaveSoon(); } } catch (e) { /* */ } }
+  W.addEventListener('online', function () { locSoon(true); });
   W.RT_LOCCLEAR = function () { LOC.data = null; LOC.me = null; kset('loc_data', ''); kset('loc_me', ''); };
   /* قراءة محلية (دون اتصال) */
   function locRead(c) {
@@ -268,14 +272,14 @@
         /* الصفاء 3.25: إضافة/تعديل صنف تُطبَّق في الخادم الجديد نفسه ويعيد الرد الحقيقي */
         if (!M.offline[c.fn]) return cfW(M.body(c, a2)).then(function (j) {
           if (!j || !j.v) throw new Error('fb');
-          afterWrite(c.fn, j.v); OWNAT = Date.now(); cfWatch(); return j.v;
+          locOwn(c); afterWrite(c.fn, j.v); OWNAT = Date.now(); cfWatch(); return j.v;
         }).catch(function () { return call(a, true, true); });
         var off0 = M.offline[c.fn](c.args[0]);
         if (off0 !== null) return Promise.resolve(off0).then(function (r0) {
           if (r0 === null) return call(a, true, true);
           return cfW(M.body(c, a2)).then(function (j) {
             /* الصفاء 3.26: إن طبّق الخادم الجديد العملية بنفسه (اليومية) فرده هو الصحيح (الرصيد الجديد) */
-            var v = j && j.v ? j.v : cfLive(r0); afterWrite(c.fn, v); OWNAT = Date.now(); cfWatch(); return v;
+            var v = j && j.v ? j.v : cfLive(r0); if (j && j.v) locOwn(c); afterWrite(c.fn, v); OWNAT = Date.now(); cfWatch(); return v;
           }, function () { return call(a, true, true); });
         });
       }
@@ -389,7 +393,7 @@
       try { var S2 = gS(); if (APP.mode === 'ghadaq' && W.go && S2 && S2.page) W.go(S2.page); } catch (e) {}
     }
     if (failed.length) alert('تعذّر حفظ بعض العمليات المرسلة بعد عودة الاتصال، أعد إدخالها:\n\n' + failed.join('\n'));
-    locSoon();
+    locSoon(true);
   }
 
   /* ---------- شارة الحالة ---------- */
