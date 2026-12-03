@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.43';
+window.APP_VER = '3.44';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -593,10 +593,12 @@ function lpSave(b) {
 document.head.insertAdjacentHTML('beforeend', '<style>.lpt{max-height:50vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;margin-top:10px}.lpr{display:grid;grid-template-columns:28px 110px minmax(0,1fr) 90px 90px;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid var(--bd)}.lpr:first-child{border-top:0}.lpr input:not([type]){min-height:36px;padding:4px 8px}.lpr input[type=checkbox]{width:20px;height:20px;min-height:0}.lpr small{grid-column:2/-1;color:var(--mut);font-size:12px}.lpr.off{opacity:.45}@media(max-width:600px){.lpr{grid-template-columns:28px 1fr 1fr}.lpr input:nth-child(3){grid-column:2/-1}}</style>');
 /* 3.43: صورة مصغّرة للصنف (إن وُجدت) — الضغط يكبّرها */
 function thumb(c, n, cls) { var u = window.IMG && IMG.url(c, n); return u ? '<img class="ithumb ' + (cls || '') + '" loading="lazy" alt="" src="' + u + '" onclick="event.stopPropagation();IMG.zoom(this.src)" onerror="this.remove()">' : ''; }
-window.addEventListener('rt-imgs', function () { try { if (CUR === 'items' && window.ITEMS) renderItems(); } catch (e) { /* */ } });
+window.addEventListener('rt-imgs', function () { try { if (CUR === 'items' && window.ITEMS) renderItems(); if (CUR === 'sprice' && SB) spDraw(); } catch (e) { /* */ } });
 /* قسم الصورة في نافذة تعديل الصنف */
+var IMGX = null;
 function itemImgBox(x) {
-  var u = IMG.url(x.code, x.name);
+  IMGX = x; var u = IMG.url(x.code, x.name);
+  if (!can('items', 'e')) return u ? '<div class="iimg" id="iimg"><img class="pv" src="' + u + '" onclick="IMG.zoom(this.src)"></div>' : '';
   return '<div class="iimg" id="iimg">' + (u ? '<img class="pv" src="' + u + '" onclick="IMG.zoom(this.src)">' : '<div class="pv">📷</div>') +
     '<div style="flex:1"><b>صورة الصنف</b><div class="note" style="margin:2px 0 8px">تظهر في الأصناف والبيع وقائمة الأسعار للزبائن.</div><div class="row" style="gap:6px">' +
     '<label class="btn sm">📷 تصوير<input type="file" accept="image/*" capture="environment" hidden onchange="itemImgSet(this)"></label>' +
@@ -604,13 +606,13 @@ function itemImgBox(x) {
     (u ? '<button class="btn sec sm" onclick="itemImgDel(this)">حذف الصورة</button>' : '') + '</div></div></div>';
 }
 function itemImgSet(inp) {
-  var f = inp.files && inp.files[0], x = IED; if (!f || !x) return;
+  var f = inp.files && inp.files[0], x = IMGX; if (!f || !x) return;
   var bx = $('#iimg'); if (bx) bx.style.opacity = '.55';
   toast('جارٍ رفع الصورة…');
   IMG.put(x.code, x.name, f).then(function () { toast('✓ حُفظت الصورة', 'ok'); var b = $('#iimg'); if (b) b.outerHTML = itemImgBox(x); }, function (e) { var b = $('#iimg'); if (b) b.style.opacity = ''; toast(errMsg(e), 'err'); });
 }
 function itemImgDel(btn) {
-  var x = IED; if (!x || !confirm('حذف صورة الصنف؟')) return; busy(btn, true);
+  var x = IMGX; if (!x || !confirm('حذف صورة الصنف؟')) return; busy(btn, true);
   IMG.del(x.code, x.name).then(function () { toast('حُذفت الصورة', 'ok'); var b = $('#iimg'); if (b) b.outerHTML = itemImgBox(x); }, function (e) { busy(btn, false); toast(errMsg(e), 'err'); });
 }
 /* تعديل خصائص الصنف (3.11) — webItemEdit */
@@ -2363,7 +2365,7 @@ function spDraw() {
   L = L.filter(function (x) { return !f || (f === 'nobc' && !(x.bc || []).length) || (f === 'nosp' && !x.sp) || (f === 'ppg' && x.ppg && x.pp > 1) || (f === 'man' && x.pr > 0); });
   SPL = L;
   box.innerHTML = (L.length ? '<div class="note" style="margin-top:0">' + L.length + ' صنف</div>' : '') + (L.length ? L.slice(0, 200).map(function (x, i) {
-    return '<div class="spi" onclick="spEdit(' + i + ')"><span><b style="font-variant-numeric:normal">' + esc(x.n) + '</b> <small>' + esc(x.c) + (x.u ? ' · ' + esc(x.u) : '') + '</small></span><b>' + (x.sp ? ls0(x.sp) + ' <small>ل.س</small>' : '—') + '</b>' +
+    return '<div class="spi" onclick="spEdit(' + i + ')"><span>' + thumb(x.c, x.n) + '<b style="font-variant-numeric:normal">' + esc(x.n) + '</b> <small>' + esc(x.c) + (x.u ? ' · ' + esc(x.u) : '') + '</small></span><b>' + (x.sp ? ls0(x.sp) + ' <small>ل.س</small>' : '—') + '</b>' +
       '<div class="m"><span' + (x.ppg && x.pp > 1 ? ' class="w"' : '') + '>العبوة ' + x.pp + (x.ppg && x.pp > 1 ? ' (تقدير)' : '') + '</span><span>ربح ' + x.mk + '%' + (x.mks ? '' : ' (افتراضي)') + '</span>' + (x.pr > 0 ? '<span class="w">سعر يدوي</span>' : '') +
       ((x.bc || []).length || (x.un || []).length ? '<span>▮▮ ' + ((x.bc || []).length + (x.un || []).reduce(function (s, y) { return s + y.bc.length; }, 0)) + ' باركود' + ((x.un || []).length ? ' · ' + x.un.map(function (y) { return y.u + ' ' + y.n; }).join('، ') : '') + '</span>' : '<span class="w">بلا باركود</span>') + (SB.money && x.cost ? '<span>تكلفة القطعة ' + ls0(x.cost) + '</span>' : '') + '</div></div>';
   }).join('') + (L.length > 200 ? '<div class="muted">… اكتب في البحث لتضييق القائمة</div>' : '') : '<div class="muted">لا توجد أصناف</div>');
@@ -2373,7 +2375,7 @@ function spEdit(i) {
   var x = SPE = SPL[i]; if (!x) return;
   var o = document.createElement('div'); o.className = 'dpop'; o.id = 'sppop';
   o.innerHTML = '<div class="dbox" style="max-width:560px"><div class="dhd" style="background:linear-gradient(135deg,#8E2440,#B23A48)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>' + esc(x.n) + '</b><span style="min-width:40px"></span></div>' +
-    '<div class="dbd"><div class="note" style="margin-top:0">' + esc(x.c) + (x.u ? ' · الوحدة: ' + esc(x.u) : '') + (SB.money && x.cost ? ' · تكلفة القطعة ' + ls0(x.cost) + ' ل.س · السعر التلقائي ' + ls0(x.auto) : '') + '</div>' +
+    '<div class="dbd">' + (window.IMG ? itemImgBox({ code: x.c, name: x.n }) : '') + '<div class="note" style="margin-top:0">' + esc(x.c) + (x.u ? ' · الوحدة: ' + esc(x.u) : '') + (SB.money && x.cost ? ' · تكلفة القطعة ' + ls0(x.cost) + ' ل.س · السعر التلقائي ' + ls0(x.auto) : '') + '</div>' +
     (can('items', 'e') ? '<div class="f wide" style="margin-bottom:8px"><label>اسم الصنف <small>(التغيير يُطبَّق على كل المشتريات والمبيعات والجرد)</small></label><input id="spen" value="' + esc(x.n) + '"></div>' : '') + '<div class="grid">' +
     '<div class="f"><label>قطع العبوة</label><input id="spe1" inputmode="numeric" value="' + (x.ppg ? '' : esc(x.pp)) + '" placeholder="' + esc(x.pp) + ' (تقدير)"></div>' +
     '<div class="f"><label>نسبة الربح %</label><input id="spe2" inputmode="decimal" value="' + (x.mks ? esc(x.mk) : '') + '" placeholder="' + esc(SB.set.mk) + ' (افتراضي)"></div>' +
