@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.22';
+window.APP_VER = '1.24';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -744,6 +744,7 @@ async function sett() {
     <div><button class='btn red' onclick='doArchive()'>تنفيذ الأرشفة</button></div></div><div id='ares'></div></div>`;
   $('#view').innerHTML = h;
   bkInfo();
+  try { if (window.RT && RT.pushCard) RT.pushCard($('#view')); } catch (e) { /* 1.24 */ }
 }
 async function bkInfo() {
   const b = await call('backupInfo');

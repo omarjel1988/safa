@@ -1,5 +1,5 @@
 /* يحفظ ملفات التطبيق في الجهاز ليفتح دون اتصال */
-var V = 'safa-v208';
+var V = 'safa-v209';
 var FILES = ['./', './index.html', './shell.html', './core.js', './loader.js', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.json',
   './ghadaq/', './ghadaq/index.html', './ghadaq/shell.html', './ghadaq/manifest.json', './ghadaq/icon-180.png', './ghadaq/icon-192.png', './ghadaq/icon-512.png'];
 self.addEventListener('install', function (e) {
@@ -42,4 +42,18 @@ self.addEventListener('fetch', function (e) {
       return r || fetch(e.request).then(function (n) { c.put(e.request, n.clone()); return n; });
     }); }));
   }
+});
+
+/* 3.36: التنبيهات الفورية (من الخادم الجديد) */
+self.addEventListener('push', function (e) {
+  var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'تنبيه', { body: d.body || '', icon: new URL('./icon-192.png', self.registration.scope).href, badge: new URL('./icon-192.png', self.registration.scope).href, tag: d.tag || '', renotify: !!d.tag, dir: 'rtl', lang: 'ar', data: { url: d.url || './' } }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (ws) {
+    for (var i = 0; i < ws.length; i++) if (ws[i].url.indexOf(url) === 0 && 'focus' in ws[i]) return ws[i].focus();
+    return clients.openWindow(url);
+  }));
 });

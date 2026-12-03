@@ -763,5 +763,38 @@
       }, 350);
     } else { clearTimeout(SPT); SPT = null; clearTimeout(SPX); if (el) el.remove(); }
   }
-  W.RT = { spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* ===== الصفاء 3.36 / غدق 1.24: التنبيهات على هذا الجهاز (Web Push من الخادم الجديد) ===== */
+  var PUSHK = LAPP === 'gh' ? [['acc', 'تنبيهات الحسابات (رصيد سالب، تجاوز الحد، تأخر الدفع)'], ['sec', 'دخول جهاز جديد']]
+    : [['low', 'نفاد الأصناف ووصولها لحد التنبيه'], ['daily', 'ملخص المبيعات اليومي (9:30 مساءً)'], ['sec', 'دخول جهاز جديد']];
+  function u8(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function pushOk() { return 'serviceWorker' in navigator && 'PushManager' in W && 'Notification' in W; }
+  function pushSave(kinds, test) {
+    if (!pushOk()) return Promise.reject(new Error('هذا المتصفح لا يدعم التنبيهات'));
+    var reg;
+    return (kinds.length ? Notification.requestPermission() : Promise.resolve('granted')).then(function (p) {
+      if (p !== 'granted') throw new Error('لم يُسمح بالتنبيهات — فعّلها من إعدادات الجوال للتطبيق');
+      return navigator.serviceWorker.ready;
+    }).then(function (r) { reg = r; return r.pushManager.getSubscription(); }).then(function (s) {
+      if (s || !kinds.length) return s;
+      return fetch(CFB + '/push/key').then(function (x) { return x.json(); }).then(function (k) { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(k.k) }); });
+    }).then(function (s) {
+      if (!s) return { ok: 1 };
+      return fetch(CFB + '/push/sub', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ app: LAPP, tok: tokNow(), sub: s.toJSON(), kinds: kinds, test: test ? 1 : 0 }) }).then(function (x) { return x.json(); });
+    }).then(function (j) { if (!j || !j.ok) throw new Error('تعذّر الحفظ، حاول مرة أخرى'); try { localStorage.setItem('rt_push_' + APP.id, JSON.stringify(kinds)); } catch (e) { /* */ } return j; });
+  }
+  function pushCard(host) {
+    if (!host) return;
+    var on = []; try { on = JSON.parse(localStorage.getItem('rt_push_' + APP.id) || '[]'); } catch (e) { /* */ }
+    var d = document.createElement('div'); d.className = 'card'; d.id = 'rt-push';
+    var ios = /iPhone|iPad/.test(navigator.userAgent) && !(W.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    d.innerHTML = '<h2>🔔 التنبيهات على هذا الجهاز</h2>' + (!pushOk() || ios ? '<p style="opacity:.8">' + (ios ? 'على الآيفون: أضف التطبيق إلى الشاشة الرئيسية (زر المشاركة ← «إضافة إلى الشاشة الرئيسية») ثم افتحه منها لتفعيل التنبيهات.' : 'هذا المتصفح لا يدعم التنبيهات.') + '</p>' :
+      '<p style="opacity:.8;margin:4px 0 10px">تصل حتى والتطبيق مغلق. اختر ما تريد على هذا الجهاز:</p>' + PUSHK.map(function (k) { return '<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:400"><input type="checkbox" data-pk="' + k[0] + '"' + (on.indexOf(k[0]) > -1 ? ' checked' : '') + ' style="width:auto"> ' + k[1] + '</label>'; }).join('') +
+      '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn grn" id="rt-pk-save">' + (on.length ? 'حفظ' : 'تفعيل التنبيهات') + '</button>' + (on.length ? '<button class="btn sec" id="rt-pk-off">إيقاف</button>' : '') + '</div><div id="rt-pk-msg" style="margin-top:8px;font-size:13px"></div>');
+    host.appendChild(d);
+    var msg = function (t, bad) { var m = d.querySelector('#rt-pk-msg'); if (m) { m.textContent = t; m.style.color = bad ? '#C62828' : '#2E7D32'; } };
+    var sv = d.querySelector('#rt-pk-save'), off = d.querySelector('#rt-pk-off');
+    if (sv) sv.onclick = function () { var ks = [].map.call(d.querySelectorAll('[data-pk]:checked'), function (x) { return x.dataset.pk; }); if (!ks.length) { msg('اختر نوعًا واحدًا على الأقل', true); return; } sv.disabled = true; msg('…'); pushSave(ks, true).then(function () { msg('✔ تم — ستصلك رسالة تجربة الآن'); }, function (e) { msg(e.message, true); }).then(function () { sv.disabled = false; }); };
+    if (off) off.onclick = function () { pushSave([], false).then(function () { msg('أُوقفت التنبيهات على هذا الجهاز'); }, function (e) { msg(e.message, true); }); };
+  }
+  W.RT = { pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
