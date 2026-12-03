@@ -837,5 +837,44 @@
       }, function (e) { box.innerHTML = '<div style="margin-top:8px;color:#C62828">' + e.message + '</div>'; });
     };
   }
-  W.RT = { pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* 3.42: سجل التعديلات القابل للتراجع (الصفاء) — من الخادم الجديد */
+  function undoApi(o) { return fetch(CFB + '/undo', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tok: tokNow(), dev: DEVID }, o)) }).then(function (r) { return r.json(); }); }
+  function undoPop() {
+    var old = document.getElementById('rt-undo'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'dpop'; o.id = 'rt-undo';
+    o.innerHTML = '<div class="dbox" style="max-width:720px"><div class="dhd" style="background:linear-gradient(135deg,#6D2E5B,#8E2440)"><button data-x="c">✕</button><b>↶ سجل التعديلات — تراجع</b><span style="min-width:40px"></span></div><div class="dbd">' +
+      '<div class="note" style="margin-top:0">كل فاتورة بيع أو شراء أو قيد يومية أو قيد مورد (إضافة/تعديل/حذف) يمكن التراجع عنها من هنا، والتراجع نفسه يمكن التراجع عنه.</div><div data-x="l"><div class="muted">…</div></div></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener('click', function (e) { if (e.target === o || e.target.getAttribute('data-x') === 'c') o.remove(); });
+    var box = o.querySelector('[data-x="l"]'), E = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var load = function () {
+      undoApi({ op: 'list' }).then(function (j) {
+        if (!j || !j.ok) { box.innerHTML = '<div class="note">' + E((j && j.err) || 'تعذّر التحميل') + '</div>'; return; }
+        if (!j.rows.length) { box.innerHTML = '<div class="muted">لا توجد تعديلات بعد — تظهر هنا العمليات من الآن فصاعدًا.</div>'; return; }
+        box.innerHTML = j.rows.map(function (x) {
+          var d = new Date(x.at), t = d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
+          return '<div class="phl" style="cursor:default;' + (x.st ? 'opacity:.55' : '') + '"><span>' + E(x.lbl) + '<small>' + E(x.u || '—') + ' · ' + t + '</small></span>' +
+            (x.st ? '<small style="white-space:nowrap">تم التراجع</small>' : '<button class="btn sec sm" data-u="' + x.id + '">↶ تراجع</button>') + '</div>';
+        }).join('');
+      }, function () { box.innerHTML = '<div class="note">تعذّر الاتصال بالخادم</div>'; });
+    };
+    box.onclick = function (e) {
+      var b = e.target.closest('[data-u]'); if (!b) return;
+      var lbl = b.parentNode.querySelector('span').firstChild.textContent;
+      if (!confirm('التراجع عن «' + lbl + '»؟')) return;
+      b.disabled = true; b.textContent = '…';
+      undoApi({ op: 'do', id: Number(b.getAttribute('data-u')) }).then(function (j) {
+        if (j && j.ok) { if (W.toast) W.toast('✓ تم التراجع', 'ok'); try { locSoon(true); refreshNow(); } catch (er) { /* */ } load(); }
+        else { if (W.toast) W.toast((j && j.err) || 'تعذّر التراجع', 'err'); b.disabled = false; b.textContent = '↶ تراجع'; }
+      }, function () { if (W.toast) W.toast('تعذّر الاتصال', 'err'); b.disabled = false; b.textContent = '↶ تراجع'; });
+    };
+    load();
+  }
+  function undoCard(host) {
+    if (!host || LAPP !== 'safa') return;
+    var d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = '<h2>↶ سجل التعديلات والتراجع</h2><p style="opacity:.8;margin:4px 0 10px">تراجع عن أي فاتورة بيع أو شراء أو قيد يومية أو قيد مورد أُضيف أو عُدّل أو حُذف بالخطأ.</p><button class="btn sec">فتح السجل</button>';
+    d.querySelector('button').onclick = undoPop; host.appendChild(d);
+  }
+  W.RT = { undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
