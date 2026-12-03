@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.39';
+window.APP_VER = '3.40';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1848,8 +1848,8 @@ var XTITLE = { settings: 'الإعدادات', gsearch: 'البحث الشامل
    البيانات: webSalesBoot (محفوظة في الجهاز «pos_sb» وتُحدَّث في الخلفية). الفاتورة تُحفظ بـ webSaleSave بمعرّف من الجهاز
    (صندوق الإرسال في core.js يرسلها عند عودة الاتصال، والخادم يتجاهل المكرر). الترقيم لكل جهاز: «A7-0001».
    الباركود المجهول يُربط مرة واحدة بالصنف (webItemBarcode) ويُحفظ في الجهاز فورًا «safa_pos_bcl». */
-SECTIONS.b = { title: 'المبيعات', tabs: [['pos', 'بيع'], ['sinv', 'فواتير البيع'], ['stock', 'المخزون'], ['srep', 'التقارير'], ['sprice', 'الأسعار والباركود']] };
-VIEW_SEC.pos = 'b'; VIEW_SEC.sinv = 'b'; VIEW_SEC.stock = 'b'; VIEW_SEC.srep = 'b'; TAB_PERM.srep = ['sales', 'v']; VIEW_SEC.sprice = 'b';
+SECTIONS.b = { title: 'المبيعات', tabs: [['pos', 'بيع'], ['sinv', 'فواتير البيع'], ['stock', 'المخزون'], ['srep', 'التقارير'], ['sins', 'تحليلات'], ['sprice', 'الأسعار والباركود']] };
+VIEW_SEC.pos = 'b'; VIEW_SEC.sinv = 'b'; VIEW_SEC.stock = 'b'; VIEW_SEC.srep = 'b'; TAB_PERM.srep = ['sales', 'v']; VIEW_SEC.sins = 'b'; TAB_PERM.sins = ['sales', 'v']; VIEW_SEC.sprice = 'b';
 TAB_PERM.pos = ['sales', 'a']; TAB_PERM.sinv = ['sales', 'v']; TAB_PERM.stock = ['sales', 'v']; TAB_PERM.sprice = ['sales', 'e'];
 ICON.b = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5V3h2M19 3h2v2M21 19v2h-2M5 21H3v-2"/><path d="M7 7v10M10 7v10M13 7v10M16 7v7M17 17h.01"/></svg>';
 document.head.insertAdjacentHTML('beforeend', '<style>' +
@@ -2486,6 +2486,56 @@ function srepDraw() {
   h += '<div class="card"><div class="chips2" style="margin-bottom:8px">' + tabs.map(function (x) { return '<button class="' + (x[0] === SRT ? 'on' : '') + '" onclick="SRT=\'' + x[0] + '\';srepDraw()">' + x[1] + '</button>'; }).join('') + '</div>' + srepList() + '</div>';
   box.innerHTML = h;
 }
+/* ---------- 3.40: تحليلات أعمق (من الخادم الجديد) ---------- */
+var SINS = null, SINT = '', SINQ = '';
+function vSIns() {
+  $('#view').innerHTML = '<div id="sinres"><div class="muted"><span class="spin"></span>جارٍ التحليل…</div></div>';
+  call('webInsights', {}).then(function (r) { SINS = r; if (CUR === 'sins') sinsDraw(); })
+    .catch(function (e) { var b = $('#sinres'); if (b) b.innerHTML = '<div class="card muted">' + esc(errMsg(e)) + '</div>'; });
+}
+function sinsDraw() {
+  var r = SINS, box = $('#sinres'); if (!r || !box) return;
+  var tabs = (r.money ? [['ip', 'ربح الأصناف']] : []).concat([['fc', 'توقع النفاد']]).concat(r.money ? [['cs', 'أرخص مورد']] : []).concat([['hr', 'ساعات الذروة']]);
+  if (!tabs.some(function (x) { return x[0] === SINT; })) SINT = tabs[0][0];
+  box.innerHTML = '<div class="card"><div class="chips2">' + tabs.map(function (x) { return '<button class="' + (x[0] === SINT ? 'on' : '') + '" onclick="SINT=\'' + x[0] + '\';sinsDraw()">' + x[1] + '</button>'; }).join('') + '</div></div><div id="sinb">' + sinsBody() + '</div>';
+}
+function sinsBody() {
+  var r = SINS, row = function (a, b2, c) { return '<div class="phl" style="cursor:default"><span>' + a + (c ? '<small>' + c + '</small>' : '') + '</span><b>' + b2 + '</b></div>'; };
+  var spark = function (v) { var mx = Math.max.apply(null, v.concat([1])); return '<svg viewBox="0 0 120 26" width="120" height="26" style="vertical-align:middle">' + v.map(function (x, i) { var hh = Math.max(0, x) / mx * 24; return '<rect x="' + (i * 10 + 1) + '" y="' + (25 - hh) + '" width="8" height="' + hh + '" rx="1.5" fill="' + (i === v.length - 1 ? '#2E7D32' : '#A5D6A7') + '"/>'; }).join('') + '</svg>'; };
+  if (SINT === 'ip') {
+    var lab = r.pm.map(function (x) { return MN[Number(x.m.slice(5, 7)) - 1]; });
+    return '<div class="card"><h2>المبيعات والربح — آخر 12 شهرًا</h2>' + chartSvg(lab, [{ n: 'المبيعات (ل.س)', c: '#B23A48', fm: lsy, v: r.pm.map(function (x) { return x.s; }) }, { n: 'الربح (ل.س)', c: '#2E7D32', fm: lsy, v: r.pm.map(function (x) { return x.p; }) }]) + '</div>' +
+      '<div class="card"><h2>الأصناف الأكثر ربحًا خلال 12 شهرًا</h2><div class="note" style="margin-top:0">الأعمدة الصغيرة: ربح الصنف في كل شهر (الأحدث يسارًا بالأخضر الغامق).</div>' +
+      (r.ip.length ? r.ip.map(function (x) { return row(esc(x.n), ls0(x.p) + ' <small>ل.س</small>', spark(x.ser) + '<br>' + ls0(x.q) + ' قطعة · مبيعات ' + ls0(x.s) + ' · هامش ' + (x.s ? Math.round(x.p / x.s * 1000) / 10 : 0) + '%'); }).join('') : '<div class="muted">لا توجد بيانات</div>') + '</div>';
+  }
+  if (SINT === 'fc') {
+    return '<div class="card"><h2>توقع نفاد المخزون</h2><div class="note" style="margin-top:0">الرصيد الحالي ÷ متوسط البيع اليومي في آخر 30 يومًا. تظهر الأصناف المجرودة التي ستنفد خلال 45 يومًا أو نفدت.</div>' +
+      (r.fc.length ? r.fc.map(function (x) {
+        var c = x.days <= 0 ? 'var(--red)' : x.days <= 7 ? '#C62828' : x.days <= 14 ? '#EF6C00' : 'inherit', d = x.days <= 0 ? 'نفد' : x.days < 1 ? 'اليوم' : 'بعد ' + Math.round(x.days) + ' يوم';
+        return row(esc(x.n), '<span style="color:' + c + '">' + d + '</span>', 'الباقي ' + ls0(x.st) + ' · يُباع ' + x.rate + ' يوميًا (' + ls0(x.q30) + ' في 30 يومًا)' + (x.pp > 1 ? ' · اطلب ≈ ' + Math.ceil(x.rate * 30 / x.pp) + ' ' + esc(x.u || 'علبة') + ' لشهر' : '') + (x.v != null ? ' · قيمة شهر ' + ls0(x.v) + ' ل.س' : ''));
+      }).join('') : '<div class="muted">لا أصناف مهددة بالنفاد قريبًا 👍</div>') + '</div>';
+  }
+  if (SINT === 'cs') {
+    var q = SINQ.trim().toLowerCase(), L = r.cs.filter(function (x) { return !q || (x.item + ' ' + (x.code || '') + ' ' + x.all.map(function (y) { return y.sup; }).join(' ')).toLowerCase().indexOf(q) > -1; });
+    return '<div class="card"><h2>أرخص مورد لكل صنف</h2><div class="note" style="margin-top:0">آخر سعر شراء من كل مورد خلال 18 شهرًا (بالعملة الأساسية). مرتبة بنسبة التوفير بين الأغلى والأرخص.</div>' +
+      '<input id="sinq" type="search" placeholder="ابحث عن صنف أو مورد…" autocomplete="off" value="' + esc(SINQ) + '" oninput="SINQ=this.value;clearTimeout(window.__sinT);window.__sinT=setTimeout(function(){var p=$(\'#sinq\').selectionStart;$(\'#sinb\').innerHTML=sinsBody();var i=$(\'#sinq\');i.focus();i.setSelectionRange(p,p)},200)" style="margin-bottom:8px">' +
+      (L.length ? L.slice(0, 80).map(function (x) {
+        return '<details class="phl" style="display:block;cursor:pointer"><summary style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(x.item) + '<small>الأرخص: ' + esc(x.best.sup) + ' ' + money(x.best.p) + ' · الأغلى: ' + esc(x.worst.sup) + ' ' + money(x.worst.p) + '</small></span><b style="color:#2E7D32">' + x.sv + '%</b></summary>' +
+          x.all.map(function (y) { return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span>' + esc(y.sup) + ' <small style="color:var(--mut)">' + esc(y.d) + '</small></span><b>' + money(y.p) + '</b></div>'; }).join('') + '</details>';
+      }).join('') : '<div class="muted">لا توجد أصناف مشتراة من أكثر من مورد</div>') + '</div>';
+  }
+  var hrs = r.hrs, act = hrs.filter(function (x) { return x.n; }), DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  if (!act.length) return '<div class="card muted">لا توجد مبيعات مسجّلة بوقتها في آخر 90 يومًا.</div>';
+  var h0 = Math.min.apply(null, act.map(function (x) { return x.h; })), h1 = Math.max.apply(null, act.map(function (x) { return x.h; })), H = hrs.slice(h0, h1 + 1);
+  var top = act.slice().sort(function (a, b) { return b.s - a.s; })[0], wtop = r.wd.map(function (x, i) { return { i: i, s: x.s }; }).sort(function (a, b) { return b.s - a.s; })[0];
+  var mx = 1; r.heat.forEach(function (a) { a.forEach(function (v) { if (v > mx) mx = v; }); });
+  var heat = '<div style="overflow:auto"><table class="tb" style="font-size:11px;min-width:0"><tr><th></th>' + H.map(function (x) { return '<th style="padding:2px">' + x.h + '</th>'; }).join('') + '</tr>' +
+    [6, 0, 1, 2, 3, 4, 5].map(function (w) { return '<tr><th style="padding:2px 4px;white-space:nowrap">' + DN[w] + '</th>' + H.map(function (x) { var v = r.heat[w][x.h]; return '<td title="' + v + ' فاتورة" style="padding:0;min-width:18px;height:20px;background:rgba(178,58,72,' + (v ? 0.12 + v / mx * 0.88 : 0) + ')"></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+  return '<div class="kpis"><div class="kpi" style="--k:#8E2440"><span>ساعة الذروة</span><b>' + top.h + ':00–' + (top.h + 1) + ':00</b><small>' + ls0(top.s) + ' ل.س · ' + top.n + ' فاتورة</small></div>' +
+    '<div class="kpi" style="--k:#2E6DA4"><span>أقوى يوم</span><b>' + DN[wtop.i] + '</b><small>' + ls0(wtop.s) + ' ل.س</small></div><div class="kpi" style="--k:#6D2E5B"><span>فواتير محللة</span><b>' + r.hn + '</b><small>آخر 90 يومًا</small></div></div>' +
+    '<div class="card"><h2>المبيعات حسب الساعة</h2>' + chartSvg(H.map(function (x) { return String(x.h); }), [{ n: 'المبيعات (ل.س)', c: '#B23A48', fm: lsy, v: H.map(function (x) { return x.s; }) }]) + '</div>' +
+    '<div class="card"><h2>خريطة الازدحام (عدد الفواتير)</h2>' + heat + '<div class="note">كلما كان اللون أغمق كان عدد الفواتير أكثر في ذلك اليوم والساعة — مفيد لتحديد أوقات الدوام والتزويد.</div></div>';
+}
 function srepList() {
   var r = SREP, row = function (a, b2, c) { return '<div class="phl" style="cursor:default"><span>' + a + (c ? '<small>' + c + '</small>' : '') + '</span><b>' + b2 + '</b></div>'; };
   var it = function (x, main) { return row(esc(x.n), main, (x.c ? esc(x.c) + ' · ' : '') + ls0(x.q) + ' قطعة · ' + ls0(x.s) + ' ل.س' + (x.p != null ? ' · ربح ' + ls0(x.p) + (x.m != null ? ' (' + x.m + '%)' : '') : '') + (x.nc ? ' · ' + x.nc + ' بلا تكلفة' : '')); };
@@ -2528,7 +2578,7 @@ function go(v) {
   } else nav.classList.add('hide');
   window.scrollTo(0, 0);
   var V = { home: vHome, inv: vInv, pinv: vPInv, psearch: vPSearch, plog: vPLog, items: vItems, pprice: vPrice, jentry: vJEntry, daily: vDaily, jsearch: vJSearch, jlog: vJSearch,
-    rmon: vJRep, ryear: vJRep, prep: vPRep, jrep: vJRep, supr: vSupRep, settings: vSettings, gsearch: vGSearch, pos: vPos, sinv: vSInv, stock: vStock, srep: vSRep, sprice: vSPrice };
+    rmon: vJRep, ryear: vJRep, prep: vPRep, jrep: vJRep, supr: vSupRep, settings: vSettings, gsearch: vGSearch, pos: vPos, sinv: vSInv, stock: vStock, srep: vSRep, sins: vSIns, sprice: vSPrice };
   if (V[v]) V[v](); else { SUP.show(v); if (prevSec !== 's') SUP.quiet(); }
 }
 
