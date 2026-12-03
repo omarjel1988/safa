@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.46';
+window.APP_VER = '3.47';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -968,7 +968,7 @@ var SUP = (function () {
       return '<h1>كشف حساب مورد</h1><p class="sub">اختر المورد والفترة: يظهر الرصيد المرحّل قبل الفترة ثم الحركات برصيد تراكمي.</p>' +
         '<div class="card"><div class="grid"><label class="f"><span>اسم المورد</span><select id="k-sup"></select></label>' +
         '<label class="f"><span>من تاريخ</span><input id="k-from" type="date"></label><label class="f"><span>إلى تاريخ</span><input id="k-to" type="date"></label></div></div>' +
-        '<div id="k-stats" class="stats"></div><div class="wab noprint"><button type="button" onclick="supShortWA()">🟢 إرسال كشف مختصر للمورد (واتساب)</button></div><div id="k-tbl"></div>';
+        '<div id="k-stats" class="stats"></div><div class="wab noprint"><button type="button" onclick="supShortWA()">🟢 إرسال كشف مختصر للمورد (واتساب)</button>' + (can('jour', 'a') ? '<button type="button" onclick="payPop(SUP.curSup())">💵 سداد للمورد</button>' : '') + (can('sup', 'a') ? '<button type="button" onclick="retPop(SUP.curSup())">↩︎ مرتجع للمورد</button>' : '') + '</div><div id="k-tbl"></div>';
     },
     init: function (d) {
       d.querySelector('#k-from').value = yearStart(); d.querySelector('#k-to').value = today();
@@ -987,7 +987,7 @@ var SUP = (function () {
         rows: [[from || '', 'رصيد مرحّل', '', '', '', fmt(carried)]].concat(rows.map(function (x) { return [x.date, x.desc || '', x.method || '', fmt(x.ai), fmt(x.ao), fmt(x.bal)]; })),
         pdf: { name: s.name, from: from, to: to } };
       d.querySelector('#k-tbl').innerHTML = '<div class="tw"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>طريقة الدفع</th><th class="num">الوارد</th><th class="num">الصادر</th><th class="num">الرصيد</th><th class="noprint"></th></tr></thead><tbody><tr class="detail"><td></td><td class="wrapc"><b>رصيد مرحّل</b></td><td></td><td></td><td></td><td class="num ' + cls(carried) + '"><b>' + money(carried, s.acur) + '</b></td><td></td></tr>' +
-        rows.map(function (x) { return '<tr><td>' + esc(x.date) + '</td><td class="wrapc">' + esc(x.desc) + curNote(x, s.acur) + '</td><td>' + esc(x.method || '') + '</td><td class="num">' + (x.ai ? money(x.ai, s.acur) : '') + '</td><td class="num">' + (x.ao ? money(x.ao, s.acur) : '') + '</td><td class="num ' + cls(x.bal) + '"><b>' + money(x.bal, s.acur) + '</b></td><td class="noprint">' + actions(x.id) + '</td></tr>'; }).join('') +
+        rows.map(function (x) { var iv = /^INV\|/.test(x.link || '') ? String(x.link).slice(4) : ''; return '<tr' + (iv && canTab('pinv') ? ' style="cursor:pointer" title="فتح الفاتورة" onclick="if(!event.target.closest(\'button\'))openInv(' + esc(JSON.stringify(iv)) + ')"' : '') + '><td>' + esc(x.date) + '</td><td class="wrapc">' + (iv ? '🧾 ' : '') + esc(x.desc) + curNote(x, s.acur) + '</td><td>' + esc(x.method || '') + '</td><td class="num">' + (x.ai ? money(x.ai, s.acur) : '') + '</td><td class="num">' + (x.ao ? money(x.ao, s.acur) : '') + '</td><td class="num ' + cls(x.bal) + '"><b>' + money(x.bal, s.acur) + '</b></td><td class="noprint">' + actions(x.id) + '</td></tr>'; }).join('') +
         '</tbody><tfoot><tr><td colspan="3">مجموع الفترة</td><td class="num">' + money(si, s.acur) + '</td><td class="num">' + money(so, s.acur) + '</td><td class="num">' + money(close, s.acur) + '</td><td></td></tr></tfoot></table></div>' +
         (rows.length ? '' : empty('لا توجد حركات في هذه الفترة.')) + (s.acur ? '<div class="note">المبالغ بالـ ' + esc(s.acur) + ' (عملة حساب المورد)، وكل قيد محوَّل بسعر يومه. الرصيد بالعملة الأساسية بسعر اليوم: ' + fmt(close * (rateNow(s.acur) || 1)) + ' ' + esc(B.set.base) + '.</div>' : '') + exportBar('statement', !s.acur);
     }
@@ -1159,7 +1159,10 @@ var SUP = (function () {
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && loaded && MAP[CUR]) reload(true); });
 
-  return { openStmt: function (name) { stmtSup = name; go('sstmt'); }, show: show, quiet: function () { if (loaded) reload(true); }, reload: function () { return reload(false); }, prefetch: function () { ensure().catch(function () {}); }, homeStat: homeStat, ensure: ensure, isLoaded: function () { return loaded; },
+  return { supRec: function (nm) { return supById(nm); }, curSup: function () { return stmtSup; },
+    bal: function (sid) { var L = ledger(sid), s = supById(sid); return L.length ? L[L.length - 1].bal : n(s && s.opening); },
+    balAfter: function (sid, link) { return ensure().then(function () { if (!supById(sid)) return null; var e = ledger(sid).filter(function (x) { return x.link === link; }); e = e[e.length - 1]; return e ? { bal: e.bal, acur: supById(sid).acur || '' } : null; }); },
+    openStmt: function (name) { stmtSup = name; go('sstmt'); }, show: show, quiet: function () { if (loaded) reload(true); }, reload: function () { return reload(false); }, prefetch: function () { ensure().catch(function () {}); }, homeStat: homeStat, ensure: ensure, isLoaded: function () { return loaded; },
     /* خلاصة كل مورد لبطاقات الرئيسية */
     cards: function () {
       var t = totals(), lp = {}, le = {};
@@ -1399,6 +1402,98 @@ function saveInv(confirmDup) {
   }).catch(function (e) { busy(btn, false); toast(errMsg(e), 'err'); });
 }
 
+/* 3.47: رصيد المورد بعد هذه الفاتورة (من كشفه) */
+function invBalNote(v) {
+  if (!v || !v.key || !can('sup', 'v') || !window.SUP) return;
+  SUP.balAfter(v.sup, 'INV|' + v.key).then(function (r) {
+    if (!r || CUR !== 'pinv' || INVCUR !== v) return;
+    var d = document.createElement('div'); d.className = 'card noprint'; d.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer';
+    d.innerHTML = '<span>👥 رصيد <b>' + esc(v.sup) + '</b> بعد هذه الفاتورة</span><b class="' + (r.bal < 0 ? 'neg' : '') + '">' + money(r.bal, r.acur) + ' <small>← الكشف</small></b>';
+    d.onclick = function () { SUP.openStmt(v.sup); };
+    var vw = $('#view'), f = vw && vw.children[1]; if (vw) vw.insertBefore(d, f || null);
+  }, function () { });
+}
+/* 3.47: سداد للمورد من كشفه — قيد في اليومية (صادر) مرتبط بالمورد فيُقيَّد في حسابه تلقائيًا */
+function payPop(sup) {
+  if (!sup) { toast('اختر المورد أولًا', 'err'); return; }
+  var s = SUP.supRec(sup) || {}, bal = SUP.bal(sup), ac = s.acur || '';
+  var o = document.createElement('div'); o.className = 'dpop'; o.id = 'paypop';
+  o.innerHTML = '<div class="dbox" style="max-width:480px"><div class="dhd" style="background:linear-gradient(135deg,#2E7D32,#43A047)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>💵 سداد للمورد</b><span style="min-width:40px"></span></div><div class="dbd">' +
+    '<div class="note" style="margin-top:0">' + esc(sup) + ' — الرصيد المستحق: <b>' + money(bal, ac) + '</b></div><div class="grid">' +
+    '<div class="f"><label>المبلغ' + (ac ? ' (' + esc(ac) + ')' : '') + '</label><input id="pyam" inputmode="decimal" value="' + (bal > 0 ? +bal.toFixed(2) : '') + '"></div>' +
+    '<div class="f"><label>التاريخ</label><input id="pyd" type="date" value="' + esc(B.today || '') + '"></div>' +
+    (ac ? '<div class="f"><label>سعر الصرف (' + esc(ac) + ')</label><input id="pyr" inputmode="decimal"></div>' : '') +
+    '<div class="f wide"><label>البيان</label><input id="pyst" value="' + esc('دفعة للمورد ' + sup) + '"></div></div>' +
+    '<div class="note">تُسجَّل في اليومية كمدفوعات من الصندوق، وتنزل من رصيد المورد تلقائيًا.</div><br><div class="row"><button class="btn grn" onclick="paySave(this,' + esc(JSON.stringify(sup)) + ',' + esc(JSON.stringify(ac)) + ')">تسجيل الدفعة</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button></div></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+  if (ac && window.fxHook) try { fxHook('#pyd', null, '#pyr', null, ac); } catch (e) { /* */ }
+}
+function paySave(b, sup, ac) {
+  var am = num($('#pyam').value), st = $('#pyst').value.trim() || ('دفعة للمورد ' + sup), r = ac ? $('#pyr').value.trim() : '';
+  if (!(am > 0)) { toast('اكتب المبلغ', 'err'); return; }
+  if (ac && !r) { toast('اكتب سعر الصرف', 'err'); return; }
+  busy(b, true);
+  call('webSaveJournal', { date: $('#pyd').value, cur: ac, rate: r, lines: [{ st: st, out: String(am), sup: sup }] }).then(function (x) {
+    if (x && x.ok === false) throw new Error(x.msg);
+    var p = $('#paypop'); if (p) p.remove(); toast('✓ سُجّلت الدفعة في اليومية وحساب المورد', 'ok'); SUP.quiet(); DASH = null;
+  }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
+}
+/* 3.47: مرتجع للمورد — قيد «صادر» في حساب المورد بقيمة البضاعة المرتجعة، وتنقيص المخزون (للأصناف المجرودة) */
+var RET = null;
+function retPop(sup, item) {
+  sbLoad(function () {
+    RET = { sup: sup || '', lines: [] }; if (item) retAdd(item.c, item.n);
+    retDraw();
+  }).catch(function (e) { toast(errMsg(e), 'err'); });
+}
+function retItem(c, n) { return (c && SBX && SBX.c[String(c).toLowerCase()]) || (SB && SB.items.filter(function (y) { return y.n === n; })[0]); }
+function retAdd(c, n) {
+  var x = retItem(c, n); if (!x) return;
+  var pr = SB.money && x.cost && SB.syp ? Math.round(x.cost * (x.pp || 1) / SB.syp * 100) / 100 : '';
+  RET.lines.push({ c: x.c, n: x.n, u: x.pp > 1 ? (String(x.u || '').split(/\s+/)[0] || 'طرد') : 'حبة', pp: x.pp || 1, q: 1, p: pr, st: x.st });
+}
+function retDraw() {
+  var old = $('#retpop'), sy = old ? old.querySelector('.dbd').scrollTop : 0; if (old) old.remove();
+  var o = document.createElement('div'); o.className = 'dpop'; o.id = 'retpop';
+  var tot = RET.lines.reduce(function (s, l) { return s + (num(l.q) || 0) * (num(l.p) || 0); }, 0);
+  o.innerHTML = '<div class="dbox" style="max-width:620px"><div class="dhd" style="background:linear-gradient(135deg,#6D2E5B,#8E4A7C)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>↩︎ مرتجع للمورد</b><span style="min-width:40px"></span></div><div class="dbd">' +
+    '<div class="grid"><div class="f wide"><label>المورد</label><select id="rtsup" onchange="RET.sup=this.value">' + supOpts(RET.sup) + '</select></div><div class="f"><label>التاريخ</label><input id="rtd" type="date" value="' + esc(RET.d || B.today || '') + '" onchange="RET.d=this.value"></div></div>' +
+    '<div class="f" style="margin:10px 0"><label>أضف صنفًا</label><input id="rtq" list="rtdl" autocomplete="off" placeholder="اسم الصنف أو الكود" onchange="retPick(this)"><datalist id="rtdl">' + SB.items.slice(0, 2000).map(function (x) { return '<option value="' + esc(x.n) + '">' + esc(x.c) + '</option>'; }).join('') + '</datalist></div>' +
+    RET.lines.map(function (l, i) {
+      return '<div class="phl" style="cursor:default;gap:6px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:140px">' + thumb(l.c, l.n, 's') + esc(l.n) + '<small>' + (l.pp > 1 ? esc(l.u) + ' = ' + l.pp + ' قطعة · ' : '') + (l.st === null ? 'لم يُجرد (لن يتغير المخزون)' : 'المخزون ' + ls0(l.st)) + '</small></span>' +
+        '<input type="number" min="0" step="any" value="' + esc(l.q) + '" style="width:64px" onchange="RET.lines[' + i + '].q=this.value;retDraw()"><small>' + esc(l.u) + ' ×</small>' +
+        '<input inputmode="decimal" value="' + esc(l.p) + '" placeholder="السعر" style="width:80px" onchange="RET.lines[' + i + '].p=this.value;retDraw()"><small>' + esc(csym('')) + '</small><button class="btn sec sm" onclick="RET.lines.splice(' + i + ',1);retDraw()">✕</button></div>';
+    }).join('') +
+    '<div class="row" style="justify-content:space-between;margin-top:10px"><b>قيمة المرتجع: ' + money(tot) + '</b></div>' +
+    '<div class="note">يُسجَّل قيد «صادر» في حساب المورد (ينقص ما عليك له)، وينقص المخزون بالكمية المرتجعة. السعر بالعملة الأساسية لكل ' + 'وحدة شراء.</div><br>' +
+    '<div class="row"><button class="btn grn" onclick="retSave(this)">حفظ المرتجع</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button></div></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o); o.querySelector('.dbd').scrollTop = sy;
+}
+function retPick(inp) { var v = inp.value.trim(); if (!v) return; var x = retItem(v, v) || SB.items.filter(function (y) { return y.n === v; })[0]; if (!x) { toast('الصنف غير موجود', 'err'); return; } retAdd(x.c, x.n); retDraw(); }
+function retSave(b) {
+  var sup = $('#rtsup').value, d = $('#rtd').value, L = RET.lines.filter(function (l) { return num(l.q) > 0; });
+  if (!sup) { toast('اختر المورد', 'err'); return; }
+  if (!L.length) { toast('أضف صنفًا بكمية', 'err'); return; }
+  if (L.some(function (l) { return !(num(l.p) > 0); })) { toast('اكتب سعر كل صنف', 'err'); return; }
+  var tot = Math.round(L.reduce(function (s, l) { return s + num(l.q) * num(l.p); }, 0) * 100) / 100, s = SUP.supRec(sup) || {};
+  var desc = 'مرتجع بضاعة: ' + L.map(function (l) { return l.n + ' ' + num(l.q) + ' ' + l.u; }).join('، ');
+  var go2 = function (rate) {
+    busy(b, true);
+    call('webSupSaveEntry', { sid: sup, date: d, desc: desc.slice(0, 300), inc: '', out: String(tot), method: '', cur: '', rate: rate || '' }).then(function (x) {
+      if (x && x.ok === false) throw new Error(x.msg);
+      var t = Date.now(), k = 0, cnt = L.filter(function (l) { var y = retItem(l.c, l.n); return y && y.st !== null; });
+      var next = function () {
+        if (k >= cnt.length) { var p = $('#retpop'); if (p) p.remove(); toast('✓ حُفظ المرتجع' + (cnt.length ? ' ونقص المخزون' : ''), 'ok'); SUP.quiet(); SB = null; DASH = null; return; }
+        var l = cnt[k++], y = retItem(l.c, l.n), q = Math.max(0, Math.round(((y.st || 0) - num(l.q) * (l.pp || 1)) * 1000) / 1000);
+        call('webStockCount', { id: 'ret-' + t + '-' + k, c: y.c, n: y.n, q: q, t: t, dev: 'مرتجع للمورد' }).then(next, function (e) { toast('حُفظ القيد، وتعذّر تعديل مخزون ' + y.n + ': ' + errMsg(e), 'err'); next(); });
+      };
+      next();
+    }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
+  };
+  if (s.acur) { var r = prompt('حساب المورد بعملة ' + s.acur + ' — اكتب سعر الصرف لليوم:'); if (!r) return; go2(r); } else go2('');
+}
 /* 3.45: حماية هامش الربح — بعد فاتورة الشراء: الأصناف ذات السعر اليدوي (أو سعر وحدة يدوي) الأقل من السعر التلقائي بالتكلفة الجديدة */
 var MCK = [];
 function marginCheck(lines) {
@@ -1500,6 +1595,7 @@ function showInv(key) {
   });
 }
 function renderInv() {
+  setTimeout(function () { invBalNote(INVCUR); }, 0);
   var v = INVCUR, k = v.cur ? v.rate : 1, cu = ' (' + esc(csym(v.cur)) + ')';
   var hb = v.lines.some(function (l) { return l.base > 0; }), cs = hb ? 6 : 5;
   var pf = function (x) { return (+x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); };
@@ -2415,7 +2511,7 @@ function itemCardHtml(r) {
     (r.buys.length ? r.buys.slice(0, 12).map(function (b) { return '<div class="phl" onclick="$(\'#icpop\').remove();openInv(' + esc(JSON.stringify(b.key)) + ')"><span>' + esc(b.sup) + ' <small>فاتورة ' + esc(b.inv) + ' · ' + esc(b.d) + '</small></span><b>' + ls0(b.q) + (M && b.p ? ' × ' + money(b.p) : '') + '</b></div>'; }).join('') : '<div class="muted">لم يُشترَ بعد</div>') + '</div>';
   if (r.counts.length) h += '<div class="card"><h2>الجرد</h2>' + r.counts.map(function (k) { return '<div class="phl" style="cursor:default"><span>' + esc(k.d) + '</span><b>' + ls0(k.q) + '</b></div>'; }).join('') + '</div>';
   h += '<div class="row" style="margin-top:6px">' + (canTab('sprice') ? '<button class="btn sec" onclick="$(\'#icpop\').remove();SPQ=' + esc(JSON.stringify(x.n)) + ';go(\'sprice\')">🏷️ السعر والباركود</button>' : '') +
-    (r.sups.length ? '<button class="btn grn" onclick="icOrder()">📦 اطلب</button>' : '') + '</div>';
+    (r.sups.length ? '<button class="btn grn" onclick="icOrder()">📦 اطلب</button>' : '') + (can('sup', 'a') && r.sups.length ? '<button class="btn sec" onclick="$(\'#icpop\').remove();retPop(' + esc(JSON.stringify(r.sups[0].sup)) + ',{c:' + esc(JSON.stringify(x.c)) + ',n:' + esc(JSON.stringify(x.n)) + '})">↩︎ مرتجع للمورد</button>' : '') + '</div>';
   return h;
 }
 function icOrder() {
