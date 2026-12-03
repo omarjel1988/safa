@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.37';
+window.APP_VER = '3.38';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -2877,6 +2877,7 @@ function renderSettings() {
   s.set.curs.forEach(function (c) { addCurRow(c); });
   if ($('#ulist')) usersLoad();
   if (window.uiBioRows) uiBioRows($('#sbio'));
+  try { if (window.RT && RT.pricesCard && can('sales', 'v')) RT.pricesCard($('#view')); } catch (e) { /* 3.38 */ }
   try { if (window.RT && RT.pushCard) RT.pushCard($('#view')); } catch (e) { /* 3.36 */ }
 }
 /* ===== حسابي + إدارة المستخدمين (المدير) ===== */

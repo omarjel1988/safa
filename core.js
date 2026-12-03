@@ -813,5 +813,28 @@
       box.querySelector('[data-x="del"]').onclick = function () { if (!confirm('إلغاء رابط كشف ' + name + '؟ لن يفتح بعدها.')) return; share(name, true).then(function () { box.innerHTML = '<div style="margin-top:8px">أُلغي الرابط.</div>'; }); };
     }, function (e) { box.innerHTML = '<div style="margin-top:8px;color:#C62828">' + e.message + '</div>'; });
   }
-  W.RT = { share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* 3.38: بطاقة «قائمة الأسعار للزبائن» (الصفاء): رابط عام + رمز QR للطباعة */
+  function pricesCard(host) {
+    if (!host || LAPP !== 'safa') return;
+    var d = document.createElement('div'); d.className = 'card'; d.id = 'rt-prices';
+    d.innerHTML = '<h2>🏷️ قائمة الأسعار للزبائن</h2><p style="opacity:.8;margin:4px 0 10px">صفحة عامة بالأصناف التي لها سعر بيع، مع التوفر والبحث — تتحدث تلقائيًا. شاركها أو اطبع رمز QR وضعه في المحل.</p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn grn" data-x="mk">إنشاء/عرض الرابط</button></div><div data-x="box"></div>';
+    host.appendChild(d);
+    d.querySelector('[data-x="mk"]').onclick = function () {
+      var box = d.querySelector('[data-x="box"]'); box.innerHTML = '<div style="margin-top:8px;opacity:.8">…</div>';
+      share('#prices').then(function (j) {
+        box.innerHTML = '<div style="margin-top:10px;padding:10px;border:1px dashed #9ca3af;border-radius:10px"><div style="direction:ltr;text-align:left;word-break:break-all;font-size:13px">' + j.url + '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn sm" target="_blank" rel="noopener" href="' + j.url + '">فتح</a><a class="btn sec sm" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent('قائمة أسعار مكتبة الصفاء:\n' + j.url) + '">واتساب</a><button class="btn sec sm" data-x="qr">رمز QR للطباعة</button><button class="btn sec sm" data-x="del">إلغاء الرابط</button></div><div data-x="qrb" style="margin-top:10px;text-align:center"></div></div>';
+        box.querySelector('[data-x="del"]').onclick = function () { if (!confirm('إلغاء رابط قائمة الأسعار؟')) return; share('#prices', true).then(function () { box.innerHTML = '<div style="margin-top:8px">أُلغي الرابط.</div>'; }); };
+        box.querySelector('[data-x="qr"]').onclick = function () {
+          var qb = box.querySelector('[data-x="qrb"]'); qb.textContent = '…';
+          var go = function () { var q = W.qrcode(0, 'M'); q.addData(j.url); q.make(); var svg = q.createSvgTag({ cellSize: 6, margin: 2 });
+            qb.innerHTML = svg + '<div style="margin-top:6px"><button class="btn sm" data-x="pr">طباعة</button></div>';
+            qb.querySelector('[data-x="pr"]').onclick = function () { var w = W.open('', '_blank'); w.document.write('<html dir="rtl"><body style="text-align:center;font-family:system-ui;padding:30px"><h1>مكتبة الصفاء</h1><h2>قائمة الأسعار</h2>' + svg.replace(/width="\d+" height="\d+"/, 'width="320" height="320"') + '<p>امسح الرمز بكاميرا الجوال</p></body></html>'); w.document.close(); setTimeout(function () { w.print(); }, 400); }; };
+          if (W.qrcode) go(); else { var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = go; s.onerror = function () { qb.textContent = 'تعذّر تحميل مولّد الرمز — تحقق من الاتصال'; }; document.head.appendChild(s); }
+        };
+      }, function (e) { box.innerHTML = '<div style="margin-top:8px;color:#C62828">' + e.message + '</div>'; });
+    };
+  }
+  W.RT = { pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
