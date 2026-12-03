@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.34';
+window.APP_VER = '3.35';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -782,7 +782,7 @@ var SUP = (function () {
     return scall(kind === 'entries' ? 'webSupSaveEntry' : 'webSupSaveSupplier', rec).then(function (d) { apply(d); if (kind !== 'entries') reboot(); return true; }, function (e) { bad(errMsg(e)); return false; });
   }
   function del(kind, id) {
-    return (kind === 'entries' ? scall('webSupDeleteEntry', { id: id }) : scall('webSupDeleteSupplier', id)).then(function (d) { apply(d); if (kind !== 'entries') reboot(); return true; }, function (e) { bad(errMsg(e)); return false; });
+    return (kind === 'entries' ? scall('webSupDeleteEntry', { id: id }) : scall('webSupDeleteSupplier', { name: id })).then(function (d) { apply(d); if (kind !== 'entries') reboot(); return true; }, function (e) { bad(errMsg(e)); return false; });
   }
 
   /* ---- حسابات ---- */
