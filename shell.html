@@ -177,7 +177,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.32';
+window.APP_VER = '3.34';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -2890,6 +2890,7 @@ function saveMyPass() {
 }
 function logoutMe() {
   if (!confirm('تسجيل الخروج من هذا الجهاز؟')) return;
+  try { if (window.RT_LOCCLEAR) window.RT_LOCCLEAR(); } catch (e) { /* 3.34: مسح نسخة البيانات من الجهاز */ }
   var done = function () { setTok(''); try { localStorage.removeItem('safa_alr'); localStorage.removeItem('safa_jhints'); localStorage.removeItem('safa_qc'); localStorage.removeItem('bio_' + APP.id); } catch (e) { /* */ } RT.clearCache().then(function () { location.reload(); }); };
   call('webLogout').then(done, done);
 }
