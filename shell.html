@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.45';
+window.APP_VER = '3.46';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -439,7 +439,7 @@ function renderItems() {
   function alt(i) { return (i.alt || []).map(function (x) { var c = x.cur || (B.set && B.set.base) || ''; return '💱 بالـ' + esc(c) + ': آخر ' + money(x.last, c) + ' · أقل ' + money(x.min, c) + ' · أعلى ' + money(x.max, c) + ' · متوسط ' + money(x.avg, c) + ' (' + x.n + ' مرة، ' + esc(x.date) + ' — ' + esc(x.sup) + ')'; }); }
   $('#itl').innerHTML = '<div class="itbl">' + tbl(['كود الصنف', 'اسم الصنف', 'الوحدة', 'التصنيف', 'ملاحظات', 'آخر سعر شراء', 'أقل سعر', 'أعلى سعر', 'متوسط السعر', 'مرات الشراء', 'تاريخ آخر شراء', 'آخر مورد'],
     a.map(function (i) {
-      return '<tr>' + td(esc(i.code)) + td(thumb(i.code, i.name) + esc(i.name) + itEdLink(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(i.lp ? '-' : esc(i.date)) + td(esc(i.sup)) + '</tr>';
+      return '<tr>' + td(esc(i.code)) + td(thumb(i.code, i.name) + esc(i.name) + icLink(i.code, i.name) + itEdLink(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(i.lp ? '-' : esc(i.date)) + td(esc(i.sup)) + '</tr>';
     })) + '</div><div class="icards">' + a.map(function (i) {
       function pc(l, v) { return '<div><small>' + l + '</small><span>' + (pr(v, i.cur) || '—') + '</span></div>'; }
       var m = [];
@@ -448,7 +448,7 @@ function renderItems() {
       if (i.n != null && i.n !== '') m.push('🛒 ' + i.n + ' مرة');
       if (i.sup) m.push('🏪 ' + esc(i.sup));
       if (i.lp) m.push('📅 -'); else if (i.date) m.push('📅 ' + esc(i.date));
-      return '<div class="icard"><div class="ih">' + thumb(i.code, i.name, 'l') + '<b>' + esc(i.name) + itEdLink(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
+      return '<div class="icard"><div class="ih">' + thumb(i.code, i.name, 'l') + '<b>' + esc(i.name) + icLink(i.code, i.name) + itEdLink(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
         '<div class="ip">' + pc(i.lp ? 'سعر القائمة' : 'آخر سعر', i.last) + pc('أقل', i.min) + pc('أعلى', i.max) + pc('متوسط', i.avg) + '</div>' +
         (m.length ? '<div class="im">' + m.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
         alt(i).map(function (x) { return '<div class="in">' + x + '</div>'; }).join('') +
@@ -2385,6 +2385,46 @@ function doSInv() {
 /* ---------- الأسعار والباركود (قطع العبوة، نسبة الربح، سعر يدوي، الباركودات) ---------- */
 var SPL = [];
 var SPQ = '';
+/* ---------- 3.46: بطاقة الصنف الشاملة ---------- */
+function icLink(c, n) { return can('items', 'v') ? ' <button class="btn sec sm" style="padding:0 8px;min-height:26px;font-size:12px" title="بطاقة الصنف" onclick="event.stopPropagation();itemCard(' + esc(JSON.stringify(String(c || ''))) + ',' + esc(JSON.stringify(String(n || ''))) + ')">📊</button>' : ''; }
+var ICD = null;
+function itemCard(c, n) {
+  var old = $('#icpop'); if (old) old.remove();
+  var o = document.createElement('div'); o.className = 'dpop'; o.id = 'icpop';
+  o.innerHTML = '<div class="dbox" style="max-width:720px"><div class="dhd" style="background:linear-gradient(135deg,#1F4E79,#2E6DA4)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>📊 ' + esc(n) + '</b><span style="min-width:40px"></span></div><div class="dbd" id="icb"><div class="muted"><span class="spin"></span>جارٍ التحميل…</div></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+  call('webItemCard', { c: c, n: n }).then(function (r) { ICD = r; var b = $('#icb'); if (!b) return; if (!r || r.ok === false) { b.innerHTML = '<div class="muted">' + esc((r && r.msg) || 'تعذّر التحميل') + '</div>'; return; } b.innerHTML = itemCardHtml(r); })
+    .catch(function (e) { var b = $('#icb'); if (b) b.innerHTML = '<div class="muted">' + esc(errMsg(e)) + '</div>'; });
+}
+function itemCardHtml(r) {
+  var x = r.it, M = r.money, u = window.IMG && IMG.url(x.c, x.n), MN2 = ['ينا', 'فبر', 'مار', 'أبر', 'ماي', 'يون', 'يول', 'أغس', 'سبت', 'أكت', 'نوف', 'ديس'];
+  var kp = function (l, v, s, col) { return '<div class="kpi" style="--k:' + col + '"><span>' + l + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; };
+  var fc = r.fc, dl = x.st === null ? 'لم يُجرد' : fc.days === null ? '—' : fc.days <= 0 ? 'نفد' : 'بعد ' + Math.round(fc.days) + ' يوم';
+  var h = '<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px">' + (u ? '<img src="' + u + '" style="width:110px;height:110px;object-fit:cover;border-radius:14px;cursor:zoom-in" onclick="IMG.zoom(this.src)">' : '') +
+    '<div style="flex:1"><b style="font-size:17px">' + esc(x.n) + '</b><div class="note" style="margin:4px 0 0">' + esc(x.c) + (x.u ? ' · ' + esc(x.u) : '') + (x.cat ? ' · ' + esc(x.cat) : '') + (x.pp > 1 ? ' · العبوة ' + x.pp + (x.ppg ? ' (تقدير)' : '') : '') + '</div>' +
+    ((x.bc || []).length ? '<div class="note" style="margin:2px 0 0;direction:ltr;text-align:right">▮▮ ' + esc(x.bc.join(', ')) + '</div>' : '') + '</div></div>';
+  h += '<div class="kpis">' + kp('المخزون', x.st === null ? '—' : ls0(x.st), x.mn ? 'حد التنبيه ' + x.mn : '', '#E16414') + kp('يُباع يوميًا', fc.rate, ls0(fc.q30) + ' في 30 يومًا', '#2E6DA4') + kp('ينفد', dl, '', fc.days !== null && fc.days <= 7 ? '#C62828' : '#6D2E5B') +
+    kp('سعر البيع', x.sp ? ls0(x.sp) : '—', x.pr > 0 ? 'يدوي' : 'تلقائي · ربح ' + x.mk + '%', '#8E2440') + (M ? kp('تكلفة القطعة', ls0(x.cost), 'ل.س', '#546E7A') + kp('ربح 12 شهرًا', ls0(r.sales.p || 0), 'مبيعات ' + ls0(r.sales.s || 0), '#2E7D32') : '') + '</div>';
+  if ((x.un || []).length) h += '<div class="card"><h2>وحدات البيع</h2>' + x.un.map(function (y) { return '<div class="phl" style="cursor:default"><span>' + esc(y.u) + ' (' + y.n + ')' + ((y.bc || []).length ? '<small style="direction:ltr">' + esc(y.bc.join(', ')) + '</small>' : '') + '</span><b>' + (y.p ? ls0(y.p) : ls0(Math.round(x.sp * y.n))) + '</b></div>'; }).join('') + '</div>';
+  var mx = Math.max.apply(null, r.sales.m.map(function (m) { return m.q; }).concat([1]));
+  h += '<div class="card"><h2>المبيعات شهريًا (قطعة)' + (M ? ' والربح' : '') + '</h2><div style="display:flex;gap:4px;align-items:flex-end;height:110px;padding-top:14px">' + r.sales.m.map(function (m) {
+    return '<div style="flex:1;text-align:center;font-size:10px;color:var(--mut)"><div style="font-size:10px;color:var(--fg,#333)">' + (m.q || '') + '</div><div title="' + (M ? 'ربح ' + ls0(m.p) : '') + '" style="height:' + Math.round(m.q / mx * 70) + 'px;background:' + (M && m.p > 0 ? '#2E7D32' : '#B23A48') + ';border-radius:4px 4px 0 0;min-height:' + (m.q ? 3 : 0) + 'px"></div>' + MN2[Number(m.m.slice(5, 7)) - 1] + '</div>';
+  }).join('') + '</div><div class="note">' + ls0(r.sales.q) + ' قطعة في ' + r.sales.n + ' فاتورة' + (r.sales.last ? ' · آخر بيع ' + esc(r.sales.last) : '') + '</div></div>';
+  h += '<div class="card"><h2>المشتريات (' + r.pn + ' مرة · ' + ls0(r.pq) + ' ' + esc(x.u || 'وحدة') + ')</h2>' + (r.sups.length ? '<div style="margin-bottom:6px">' + r.sups.map(function (s) { return '<span class="uchip" style="margin:2px">' + esc(s.sup) + ' · ' + s.n + ' مرة' + (M && s.lp ? ' · آخر ' + money(s.lp) : '') + '</span>'; }).join('') + '</div>' : '') +
+    (r.buys.length ? r.buys.slice(0, 12).map(function (b) { return '<div class="phl" onclick="$(\'#icpop\').remove();openInv(' + esc(JSON.stringify(b.key)) + ')"><span>' + esc(b.sup) + ' <small>فاتورة ' + esc(b.inv) + ' · ' + esc(b.d) + '</small></span><b>' + ls0(b.q) + (M && b.p ? ' × ' + money(b.p) : '') + '</b></div>'; }).join('') : '<div class="muted">لم يُشترَ بعد</div>') + '</div>';
+  if (r.counts.length) h += '<div class="card"><h2>الجرد</h2>' + r.counts.map(function (k) { return '<div class="phl" style="cursor:default"><span>' + esc(k.d) + '</span><b>' + ls0(k.q) + '</b></div>'; }).join('') + '</div>';
+  h += '<div class="row" style="margin-top:6px">' + (canTab('sprice') ? '<button class="btn sec" onclick="$(\'#icpop\').remove();SPQ=' + esc(JSON.stringify(x.n)) + ';go(\'sprice\')">🏷️ السعر والباركود</button>' : '') +
+    (r.sups.length ? '<button class="btn grn" onclick="icOrder()">📦 اطلب</button>' : '') + '</div>';
+  return h;
+}
+function icOrder() {
+  var r = ICD; if (!r) return; var x = r.it, ps = {};
+  r.sups.forEach(function (s) { if (s.lp) ps[s.sup] = s.lp; });
+  var sups = r.sups.map(function (s) { return s.sup; }).sort(function (a, b) { return (ps[a] || 1e12) - (ps[b] || 1e12); });
+  ORD = [{ n: x.n, c: x.c, u: ordUnit(x), pp: x.pp || 1, q: Math.max(1, Math.ceil((r.fc.rate || 0) * 30 / Math.max(1, x.pp || 1))), sup: sups[0], sups: sups, ps: ps }];
+  var p = $('#icpop'); if (p) p.remove(); ordPop();
+}
 function spLink(name) { return canTab('sprice') ? ' <button class="btn sec sm" style="padding:0 8px;min-height:26px;font-size:12px" title="سعر البيع والباركود" onclick="event.stopPropagation();SPQ=' + esc(JSON.stringify(String(name))) + ';go(\'sprice\')">🏷</button>' : ''; }
 function vSPrice() {
   $('#view').innerHTML = '<div class="card" id="spset"></div><div class="sbar" style="margin-top:0"><input id="spq" placeholder="بحث في الأصناف…" oninput="spDraw()">' +
@@ -2429,6 +2469,7 @@ function spEdit(i) {
     '<h3 style="margin:14px 0 6px;font-size:15px">وحدات البيع الأخرى</h3><div id="speu">' + (x.un || []).map(spUnitRow).join('') + '</div><button class="btn sec sm" onclick="$(\'#speu\').insertAdjacentHTML(\'beforeend\', spUnitRow({u:\'علبة\',n:\'\',p:0,bc:[]}))">＋ وحدة (علبة، دزينة، طرد…)</button><br><br>' +
     '<div class="row"><button class="btn grn" onclick="spEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button>' +
     (canTab('items') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();try{localStorage.setItem(\'safa_items_q\',SPE.n)}catch(e){}go(\'items\')">📋 في الأصناف</button>' : '') +
+    (can('items', 'v') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();itemCard(SPE.c,SPE.n)">📊 بطاقة الصنف</button>' : '') +
     (can('items', 'e') ? '<button class="btn sec" onclick="this.closest(\'.dpop\').remove();mergePop(SPE.n)">🔗 دمج مع صنف آخر</button>' : '') + '</div>' +
     '<div class="note">اترك الخانة فارغة لتبقى تلقائية. قطع العبوة: كم قطعة تبيع من الوحدة التي تشتريها.</div></div></div>';
   o.onclick = function (e) { if (e.target === o) o.remove(); };
