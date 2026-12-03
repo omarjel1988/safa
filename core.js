@@ -52,7 +52,7 @@
     }
     return gpost(body);
   }
-  var CFWQ = APP.mode === 'ghadaq' ? { add: 1, update: 1, remove: 1 } : { webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1, webInvReplace: 1, webInvDelete: 1, webJDelete: 1, webJUpdate: 1, webSaleDelete: 1, webSupDeleteEntry: 1 };
+  var CFWQ = APP.mode === 'ghadaq' ? { add: 1, update: 1, remove: 1 } : { webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1, webInvReplace: 1, webInvDelete: 1, webJDelete: 1, webJUpdate: 1, webSaleDelete: 1, webSupDeleteEntry: 1, webItemSaleSet: 1, webItemListPrice: 1 };
   /* الرد المؤقت: نفس رد «دون اتصال» لكن بلا علامة الانقطاع */
   function cfLive(r) {
     var fix = function (o) { if (o && typeof o === 'object') { o.offline = false; o.queued = true; if (o.msg && /📴/.test(o.msg)) o.msg = '✓ تم الحفظ'; } return o; };
