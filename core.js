@@ -52,7 +52,7 @@
     }
     return gpost(body);
   }
-  var CFWQ = APP.mode === 'ghadaq' ? { add: 1 } : { webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1 };
+  var CFWQ = APP.mode === 'ghadaq' ? { add: 1 } : { webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1 };
   /* الرد المؤقت: نفس رد «دون اتصال» لكن بلا علامة الانقطاع */
   function cfLive(r) {
     var fix = function (o) { if (o && typeof o === 'object') { o.offline = false; o.queued = true; if (o.msg && /📴/.test(o.msg)) o.msg = '✓ تم الحفظ'; } return o; };
@@ -180,13 +180,18 @@
     var keyP = sha(c.fn + '|' + JSON.stringify(c.args));
     if (isWrite(c.fn)) {
       SWROFF = true;
-      if (c.args[0] && typeof c.args[0] === 'object' && M.offline[c.fn] && !c.args[0].__oid) c.args[0].__oid = APP.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      if (c.args[0] && typeof c.args[0] === 'object' && (M.offline[c.fn] || CFWQ[c.fn]) && !c.args[0].__oid) c.args[0].__oid = APP.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       var a2 = a; /* الكائن نفسه داخل a صار يحمل __oid لمنع التكرار عند إعادة الإرسال */
       if (!navigator.onLine && M.offline[c.fn]) return queue(c, a2);
       /* حفظ فوري عبر الخادم الجديد (الصفاء 3.21 / غدق 1.14): يُحفظ هناك ويُرسل لجوجل في الخلفية؛ الرد المؤقت من معالج «دون اتصال»
          نفسه، ثم تُحدَّث الصفحة تلقائيًا حين تنتهي جوجل. أي رفض/فشل ← جوجل مباشرة كالمعتاد */
       if (!noCf && CFWQ[c.fn] && navigator.onLine !== false && Date.now() > CFBAD && c.args[0] && c.args[0].__oid) {
-        var off0 = M.offline[c.fn] ? M.offline[c.fn](c.args[0]) : null;
+        /* الصفاء 3.25: إضافة/تعديل صنف تُطبَّق في الخادم الجديد نفسه ويعيد الرد الحقيقي */
+        if (!M.offline[c.fn]) return cfW(M.body(c, a2)).then(function (j) {
+          if (!j || !j.v) throw new Error('fb');
+          afterWrite(c.fn, j.v); OWNAT = Date.now(); cfWatch(); return j.v;
+        }).catch(function () { return call(a, true, true); });
+        var off0 = M.offline[c.fn](c.args[0]);
         if (off0 !== null) return Promise.resolve(off0).then(function (r0) {
           if (r0 === null) return call(a, true, true);
           return cfW(M.body(c, a2)).then(function () {
