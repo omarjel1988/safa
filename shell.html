@@ -130,6 +130,12 @@ html.ui-dark .stbal,body.dark .stbal{background:#2A2216;border-color:#4a3a20}
 /* الجوال: جدول الأصناف كجدول مضغوط (tblCards)، لا بطاقات */
 .icard{background:#fff;border:1px solid #DCE6F0;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(31,78,121,.07)}
 .icard .ih{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+/* 3.43 صور الأصناف */
+.ithumb{width:38px;height:38px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-inline-end:8px;background:#eef1f5;cursor:zoom-in;flex:none}
+.ithumb.l{width:58px;height:58px;border-radius:10px}
+.ithumb.s{width:32px;height:32px;border-radius:7px}
+.iimg{display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:10px;border:1px dashed #c9d4df;border-radius:12px}
+.iimg .pv{width:96px;height:96px;border-radius:12px;object-fit:cover;background:#f1f3f6;display:grid;place-items:center;font-size:34px;color:#c9d0d8;flex:none}
 .icard .ih b{font-size:14.5px;line-height:1.45;flex:1}
 .icard .ic{background:#EAF1F8;color:#1F4E79;border-radius:7px;padding:2px 7px;font-size:12px;font-weight:700;white-space:nowrap;direction:ltr}
 .icard .ip{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 6px;text-align:center}
@@ -177,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.42';
+window.APP_VER = '3.43';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -433,7 +439,7 @@ function renderItems() {
   function alt(i) { return (i.alt || []).map(function (x) { var c = x.cur || (B.set && B.set.base) || ''; return '💱 بالـ' + esc(c) + ': آخر ' + money(x.last, c) + ' · أقل ' + money(x.min, c) + ' · أعلى ' + money(x.max, c) + ' · متوسط ' + money(x.avg, c) + ' (' + x.n + ' مرة، ' + esc(x.date) + ' — ' + esc(x.sup) + ')'; }); }
   $('#itl').innerHTML = '<div class="itbl">' + tbl(['كود الصنف', 'اسم الصنف', 'الوحدة', 'التصنيف', 'ملاحظات', 'آخر سعر شراء', 'أقل سعر', 'أعلى سعر', 'متوسط السعر', 'مرات الشراء', 'تاريخ آخر شراء', 'آخر مورد'],
     a.map(function (i) {
-      return '<tr>' + td(esc(i.code)) + td(esc(i.name) + itEdLink(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(i.lp ? '-' : esc(i.date)) + td(esc(i.sup)) + '</tr>';
+      return '<tr>' + td(esc(i.code)) + td(thumb(i.code, i.name) + esc(i.name) + itEdLink(i.name) + spLink(i.name), 'l') + td(esc(i.unit)) + td(esc(i.cat)) + td(esc(i.notes), 'l') + td(pr(i.last, i.cur) + (i.lp ? ' <span class="uchip">قائمة</span>' : '') + alt(i).map(function (x) { return '<div class="note" style="margin:2px 0 0;white-space:normal">' + x + '</div>'; }).join('')) + td(pr(i.min, i.cur)) + td(pr(i.max, i.cur)) + td(pr(i.avg, i.cur)) + td(i.n == null ? '' : i.n) + td(i.lp ? '-' : esc(i.date)) + td(esc(i.sup)) + '</tr>';
     })) + '</div><div class="icards">' + a.map(function (i) {
       function pc(l, v) { return '<div><small>' + l + '</small><span>' + (pr(v, i.cur) || '—') + '</span></div>'; }
       var m = [];
@@ -442,7 +448,7 @@ function renderItems() {
       if (i.n != null && i.n !== '') m.push('🛒 ' + i.n + ' مرة');
       if (i.sup) m.push('🏪 ' + esc(i.sup));
       if (i.lp) m.push('📅 -'); else if (i.date) m.push('📅 ' + esc(i.date));
-      return '<div class="icard"><div class="ih"><b>' + esc(i.name) + itEdLink(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
+      return '<div class="icard"><div class="ih">' + thumb(i.code, i.name, 'l') + '<b>' + esc(i.name) + itEdLink(i.name) + spLink(i.name) + '</b><span class="ic">' + esc(i.code) + '</span></div>' +
         '<div class="ip">' + pc(i.lp ? 'سعر القائمة' : 'آخر سعر', i.last) + pc('أقل', i.min) + pc('أعلى', i.max) + pc('متوسط', i.avg) + '</div>' +
         (m.length ? '<div class="im">' + m.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
         alt(i).map(function (x) { return '<div class="in">' + x + '</div>'; }).join('') +
@@ -585,13 +591,35 @@ function lpSave(b) {
   }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
 document.head.insertAdjacentHTML('beforeend', '<style>.lpt{max-height:50vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;margin-top:10px}.lpr{display:grid;grid-template-columns:28px 110px minmax(0,1fr) 90px 90px;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid var(--bd)}.lpr:first-child{border-top:0}.lpr input:not([type]){min-height:36px;padding:4px 8px}.lpr input[type=checkbox]{width:20px;height:20px;min-height:0}.lpr small{grid-column:2/-1;color:var(--mut);font-size:12px}.lpr.off{opacity:.45}@media(max-width:600px){.lpr{grid-template-columns:28px 1fr 1fr}.lpr input:nth-child(3){grid-column:2/-1}}</style>');
+/* 3.43: صورة مصغّرة للصنف (إن وُجدت) — الضغط يكبّرها */
+function thumb(c, n, cls) { var u = window.IMG && IMG.url(c, n); return u ? '<img class="ithumb ' + (cls || '') + '" loading="lazy" alt="" src="' + u + '" onclick="event.stopPropagation();IMG.zoom(this.src)" onerror="this.remove()">' : ''; }
+window.addEventListener('rt-imgs', function () { try { if (CUR === 'items' && window.ITEMS) renderItems(); } catch (e) { /* */ } });
+/* قسم الصورة في نافذة تعديل الصنف */
+function itemImgBox(x) {
+  var u = IMG.url(x.code, x.name);
+  return '<div class="iimg" id="iimg">' + (u ? '<img class="pv" src="' + u + '" onclick="IMG.zoom(this.src)">' : '<div class="pv">📷</div>') +
+    '<div style="flex:1"><b>صورة الصنف</b><div class="note" style="margin:2px 0 8px">تظهر في الأصناف والبيع وقائمة الأسعار للزبائن.</div><div class="row" style="gap:6px">' +
+    '<label class="btn sm">📷 تصوير<input type="file" accept="image/*" capture="environment" hidden onchange="itemImgSet(this)"></label>' +
+    '<label class="btn sec sm">🖼️ من المعرض<input type="file" accept="image/*" hidden onchange="itemImgSet(this)"></label>' +
+    (u ? '<button class="btn sec sm" onclick="itemImgDel(this)">حذف الصورة</button>' : '') + '</div></div></div>';
+}
+function itemImgSet(inp) {
+  var f = inp.files && inp.files[0], x = IED; if (!f || !x) return;
+  var bx = $('#iimg'); if (bx) bx.style.opacity = '.55';
+  toast('جارٍ رفع الصورة…');
+  IMG.put(x.code, x.name, f).then(function () { toast('✓ حُفظت الصورة', 'ok'); var b = $('#iimg'); if (b) b.outerHTML = itemImgBox(x); }, function (e) { var b = $('#iimg'); if (b) b.style.opacity = ''; toast(errMsg(e), 'err'); });
+}
+function itemImgDel(btn) {
+  var x = IED; if (!x || !confirm('حذف صورة الصنف؟')) return; busy(btn, true);
+  IMG.del(x.code, x.name).then(function () { toast('حُذفت الصورة', 'ok'); var b = $('#iimg'); if (b) b.outerHTML = itemImgBox(x); }, function (e) { busy(btn, false); toast(errMsg(e), 'err'); });
+}
 /* تعديل خصائص الصنف (3.11) — webItemEdit */
 function itEdLink(name) { return can('items', 'e') ? ' <button class="btn sec sm" style="padding:0 8px;min-height:26px;font-size:12px" title="تعديل الصنف" onclick="event.stopPropagation();itemEditPop(' + esc(JSON.stringify(String(name))) + ')">✏️</button>' : ''; }
 var IED = null;
 function itemEditPop(name) {
   var x = IED = (window.ITEMS || []).filter(function (i) { return i.name === name; })[0]; if (!x) return;
   var L = x.list || {}, o = document.createElement('div'); o.className = 'dpop'; o.id = 'iepop';
-  o.innerHTML = '<div class="dbox" style="max-width:600px"><div class="dhd" style="background:linear-gradient(135deg,var(--c,#1F4E79),#2E6DA4)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>✏️ تعديل الصنف</b><span style="min-width:40px"></span></div><div class="dbd"><div class="grid">' +
+  o.innerHTML = '<div class="dbox" style="max-width:600px"><div class="dhd" style="background:linear-gradient(135deg,var(--c,#1F4E79),#2E6DA4)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>✏️ تعديل الصنف</b><span style="min-width:40px"></span></div><div class="dbd">' + (window.IMG ? itemImgBox(x) : '') + '<div class="grid">' +
     '<div class="f wide"><label>اسم الصنف</label><input id="ien" value="' + esc(x.name) + '"></div>' +
     '<div class="f"><label>الكود</label><input id="iec" value="' + esc(x.code) + '"></div><div class="f"><label>الوحدة</label><input id="ieu" value="' + esc(x.unit) + '"></div>' +
     '<div class="f"><label>التصنيف</label><input id="ieg" value="' + esc(x.cat) + '"></div><div class="f wide"><label>ملاحظات</label><input id="ieo" value="' + esc(x.notes) + '"></div>' +
@@ -2012,7 +2040,7 @@ function posFind() {
   if (!en(q)) { box.innerHTML = ''; return; }
   var L = sbFind(q, 25);
   POSR = L;
-  box.innerHTML = L.map(function (x, i) { return '<div onclick="posPick(' + i + ')"><span>' + esc(x.n) + ' <small>' + esc(x.c) + (x.u ? ' · ' + esc(x.u) : '') + '</small></span><b>' + (x.sp ? ls0(x.sp) : '—') + '</b></div>'; }).join('') +
+  box.innerHTML = L.map(function (x, i) { return '<div onclick="posPick(' + i + ')"><span>' + thumb(x.c, x.n, 's') + esc(x.n) + ' <small>' + esc(x.c) + (x.u ? ' · ' + esc(x.u) : '') + '</small></span><b>' + (x.sp ? ls0(x.sp) : '—') + '</b></div>'; }).join('') +
     '<div onclick="posFree()"><span>＋ صنف غير مسجّل: «' + esc(q.trim()) + '»</span><small>تكتب السعر</small></div>';
 }
 var POSR = [], POSTL = [];

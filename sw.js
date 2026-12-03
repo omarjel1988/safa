@@ -1,5 +1,5 @@
 /* يحفظ ملفات التطبيق في الجهاز ليفتح دون اتصال */
-var V = 'safa-v215';
+var V = 'safa-v216';
 var FILES = ['./', './index.html', './shell.html', './core.js', './loader.js', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.json',
   './ghadaq/', './ghadaq/index.html', './ghadaq/shell.html', './ghadaq/manifest.json', './ghadaq/icon-180.png', './ghadaq/icon-192.png', './ghadaq/icon-512.png'];
 self.addEventListener('install', function (e) {
@@ -28,6 +28,13 @@ self.addEventListener('fetch', function (e) {
       if (r.ok) { var cl = r.clone(); caches.open(V).then(function (c) { c.put(e.request, cl); }); }
       return r;
     }).catch(function () { return caches.match(e.request, { ignoreSearch: true }).then(function (r) { return r || caches.match('./index.html'); }); }));
+    return;
+  }
+  /* 3.43: صور الأصناف من الخادم الجديد — الرابط يحمل وقت التعديل، فتُحفظ أول مرة وتعمل دون اتصال */
+  if (/workers\.dev$/.test(u.hostname) && u.pathname.indexOf('/i/') === 0) {
+    e.respondWith(caches.open('imgs').then(function (c) { return c.match(e.request).then(function (r) {
+      return r || fetch(e.request).then(function (n) { if (n.ok) c.put(e.request, n.clone()); return n; });
+    }); }));
     return;
   }
   /* مكتبات من CDN بإصدار ثابت (قارئ الباركود وملف wasm، SheetJS…): تُحفظ أول مرة وتعمل بعدها دون اتصال */

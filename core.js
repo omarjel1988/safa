@@ -462,7 +462,7 @@
     fetch(CFB + '/dv?app=' + (APP.mode === 'ghadaq' ? 'gh' : 'safa'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       DVBUSY = false; var n = d && d.n;
       if (DVN === null || n === DVN) { DVN = n; return; }
-      DVN = n; locSoon();
+      DVN = n; locSoon(); imgLoad();
       if ((d.dev && d.dev === DEVID) || Date.now() - OWNAT < 15000) return;
       try { if (W.RT_DV && W.RT_DV()) return; } catch (e) { /* 3.41 */ }
       var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
@@ -876,5 +876,43 @@
     d.innerHTML = '<h2>↶ سجل التعديلات والتراجع</h2><p style="opacity:.8;margin:4px 0 10px">تراجع عن أي فاتورة بيع أو شراء أو قيد يومية أو قيد مورد أُضيف أو عُدّل أو حُذف بالخطأ.</p><button class="btn sec">فتح السجل</button>';
     d.querySelector('button').onclick = undoPop; host.appendChild(d);
   }
+  /* 3.43: صور الأصناف (الصفاء) — الخريطة {مفتاح: وقت} محفوظة في الجهاز، والصور نفسها تُحفظ في المتصفح عند أول ظهور */
+  var IMGM = {}; try { IMGM = JSON.parse(localStorage.getItem('safa_imgs') || '{}') || {}; } catch (e) { IMGM = {}; }
+  function imgKey(c, n) { c = String(c == null ? '' : c).trim(); return c ? 'c:' + c.toLowerCase() : 'n:' + String(n == null ? '' : n).trim().toLowerCase(); }
+  function imgUrl(c, n) { var k = imgKey(c, n), v = IMGM[k]; return v ? CFB + '/i/' + encodeURIComponent(k) + '?v=' + v : ''; }
+  function imgSet(m) { if (!m) return; IMGM = m; try { localStorage.setItem('safa_imgs', JSON.stringify(m)); } catch (e) { /* */ } try { W.dispatchEvent(new Event('rt-imgs')); } catch (e) { /* */ } }
+  var IMGAT = 0;
+  function imgLoad() {
+    if (LAPP !== 'safa' || !tokNow() || Date.now() - IMGAT < 3000) return; IMGAT = Date.now();
+    fetch(CFB + '/img', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ op: 'list', tok: tokNow() }) }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) imgSet(j.m); }, function () { });
+  }
+  /* تصغير الصورة في الجهاز قبل الرفع: أطول ضلع 640 بكسل، JPEG بجودة 0.8 (≈ 40–70 كيلوبايت) */
+  function imgShrink(file) {
+    return new Promise(function (ok, no) {
+      var fr = new FileReader(); fr.onerror = function () { no(new Error('تعذّرت قراءة الصورة')); };
+      fr.onload = function () {
+        var im = new Image(); im.onerror = function () { no(new Error('صيغة صورة غير مدعومة')); };
+        im.onload = function () {
+          var M = 640, s = Math.min(1, M / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+          var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+          var q = 0.8, d = cv.toDataURL('image/jpeg', q); while (d.length > 380000 && q > 0.4) { q -= 0.1; d = cv.toDataURL('image/jpeg', q); }
+          ok(d.split(',')[1]);
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function imgOp(o) {
+    return fetch(CFB + '/img', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tok: tokNow(), dev: DEVID }, o)) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (!j || !j.ok) throw new Error((j && j.err) || 'تعذّر الحفظ'); OWNAT = Date.now(); imgSet(j.m); return j; });
+  }
+  function imgPut(c, n, file) { if (navigator.onLine === false) return Promise.reject(new Error('رفع الصورة يحتاج اتصالًا بالإنترنت')); return imgShrink(file).then(function (d) { return imgOp({ op: 'put', k: imgKey(c, n), data: d, ct: 'image/jpeg' }); }); }
+  function imgDel(c, n) { return imgOp({ op: 'del', k: imgKey(c, n) }); }
+  /* عرض الصورة مكبّرة */
+  function imgZoom(src) { var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center'; o.innerHTML = '<img src="' + src + '" style="max-width:94vw;max-height:88vh;border-radius:12px">'; o.onclick = function () { o.remove(); }; document.body.appendChild(o); }
+  setTimeout(imgLoad, 1500);
+  W.IMG = { url: imgUrl, key: imgKey, put: imgPut, del: imgDel, load: imgLoad, zoom: imgZoom, has: function (c, n) { return !!IMGM[imgKey(c, n)]; }, count: function () { return Object.keys(IMGM).length; } };
   W.RT = { undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
