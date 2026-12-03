@@ -194,8 +194,9 @@
         var off0 = M.offline[c.fn](c.args[0]);
         if (off0 !== null) return Promise.resolve(off0).then(function (r0) {
           if (r0 === null) return call(a, true, true);
-          return cfW(M.body(c, a2)).then(function () {
-            var v = cfLive(r0); afterWrite(c.fn, v); OWNAT = Date.now(); cfWatch(); return v;
+          return cfW(M.body(c, a2)).then(function (j) {
+            /* الصفاء 3.26: إن طبّق الخادم الجديد العملية بنفسه (اليومية) فرده هو الصحيح (الرصيد الجديد) */
+            var v = j && j.v ? j.v : cfLive(r0); afterWrite(c.fn, v); OWNAT = Date.now(); cfWatch(); return v;
           }, function () { return call(a, true, true); });
         });
       }
