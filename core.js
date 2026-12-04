@@ -766,7 +766,7 @@
   }
   /* ===== الصفاء 3.36 / غدق 1.24: التنبيهات على هذا الجهاز (Web Push من الخادم الجديد) ===== */
   var PUSHK = LAPP === 'gh' ? [['acc', 'تنبيهات الحسابات (رصيد سالب، تجاوز الحد، تأخر الدفع)'], ['sec', 'دخول جهاز جديد']]
-    : [['low', 'نفاد الأصناف ووصولها لحد التنبيه'], ['daily', 'ملخص المبيعات اليومي (9:30 مساءً)'], ['sec', 'دخول جهاز جديد']];
+    : [['low', 'نفاد الأصناف ووصولها لحد التنبيه'], ['daily', 'ملخص المبيعات اليومي (9:30 مساءً)'], ['maint', 'تقرير الصيانة الأسبوعية (فجر الجمعة)'], ['sec', 'دخول جهاز جديد']];
   function u8(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
   function pushOk() { return 'serviceWorker' in navigator && 'PushManager' in W && 'Notification' in W; }
   function pushSave(kinds, test) {
@@ -914,5 +914,28 @@
   function imgZoom(src) { var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center'; o.innerHTML = '<img src="' + src + '" style="max-width:94vw;max-height:88vh;border-radius:12px">'; o.onclick = function () { o.remove(); }; document.body.appendChild(o); }
   setTimeout(imgLoad, 1500);
   W.IMG = { url: imgUrl, key: imgKey, put: imgPut, del: imgDel, load: imgLoad, zoom: imgZoom, has: function (c, n) { return !!IMGM[imgKey(c, n)]; }, count: function () { return Object.keys(IMGM).length; } };
-  W.RT = { undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* 3.49: بطاقة «الصيانة الأسبوعية» (المدير) — آخر تقرير + تشغيل الآن */
+  function maintApi(o) { return fetch(CFB + '/maint', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tok: tokNow() }, o)) }).then(function (r) { return r.json(); }); }
+  function maintCard(host) {
+    if (!host || LAPP !== 'safa') return;
+    var d = document.createElement('div'); d.className = 'card'; d.id = 'rt-maint';
+    d.innerHTML = '<h2>🛠️ الصيانة الأسبوعية الآلية</h2><p style="opacity:.8;margin:4px 0 8px">كل جمعة 3:30 فجرًا يفحص النظام نفسه ويصلح ما يمكن إصلاحه تلقائيًا، ثم يرسل لك التقرير.</p><div data-x="b"><div style="opacity:.7">…</div></div>';
+    host.appendChild(d);
+    var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var sec = function (t, L, col, ic) { return L && L.length ? '<div style="margin:8px 0 2px;font-weight:800;color:' + col + '">' + t + ' (' + L.length + ')</div>' + L.map(function (x) { return '<div style="font-size:14px;padding:3px 0">' + ic + ' ' + E(x) + '</div>'; }).join('') : ''; };
+    var load = function () {
+      maintApi({ op: 'get' }).then(function (j) {
+        var b = d.querySelector('[data-x="b"]'); if (!j || !j.ok) { b.innerHTML = '<div style="opacity:.7">' + E((j && j.err) || 'تعذّر التحميل') + '</div>'; return; }
+        var r = j.rep, running = j.run && (!r || j.run > r.at) && Date.now() - j.run < 600000;
+        var head = r ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>آخر صيانة: ' + E(new Date(r.at).toLocaleString('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) + '</b><span style="font-size:13px;padding:2px 10px;border-radius:12px;background:' + (r.warn.length ? '#FFF3E0;color:#E65100' : '#E8F5E9;color:#2E7D32') + '">' + (r.warn.length ? 'يحتاج انتباهك' : 'سليم ✓') + '</span></div>' : '<div style="opacity:.75">لم تُشغَّل بعد — أول تشغيل تلقائي فجر الجمعة.</div>';
+        b.innerHTML = head + (running ? '<div style="margin-top:6px;color:#1565C0">⏳ الصيانة تعمل الآن… (دقيقة إلى دقيقتين)</div>' : '') +
+          (r ? sec('يحتاج انتباهك', r.warn, '#E65100', '⚠️') + sec('أُصلح تلقائيًا', r.fixed, '#1565C0', '🔧') + sec('سليم', r.ok, '#2E7D32', '✓') + sec('تنظيف', r.house, '#6b7785', '🧹') : '') +
+          '<div style="margin-top:10px"><button class="btn sec sm" data-x="run"' + (running ? ' disabled' : '') + '>تشغيل الآن</button></div>';
+        var rb = b.querySelector('[data-x="run"]'); if (rb) rb.onclick = function () { rb.disabled = true; maintApi({ op: 'run' }).then(function (x) { if (x && x.ok) { if (W.toast) W.toast('بدأت الصيانة — النتيجة خلال دقيقتين', 'ok'); setTimeout(load, 1500); setTimeout(load, 90000); setTimeout(load, 180000); } else { rb.disabled = false; if (W.toast) W.toast((x && x.err) || 'تعذّر', 'err'); } }, function () { rb.disabled = false; }); };
+        if (running) setTimeout(load, 30000);
+      }, function () { });
+    };
+    load();
+  }
+  W.RT = { maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
