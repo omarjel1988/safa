@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.51';
+window.APP_VER = '3.54';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -317,56 +317,6 @@ function srcName(x) { return esc(x || ''); }
 var PR = {}, POFFX = 0;
 function regPRows(rows) { PR = {}; rows.forEach(function (r) { PR[r.row] = r; }); }
 function refreshP() { reboot(function () { if (CUR === 'psearch') doPSearch(POFFX); else if (CUR === 'plog') doPLog(POFFX); }); }
-function editP(row) {
-  var x = PR[row]; if (!x) return;
-  var old = $('#pedit'); if (old) old.remove();
-  var bx = document.createElement('div'); bx.id = 'pedit'; bx.className = 'card';
-  bx.innerHTML = '<h2>تعديل سطر فاتورة</h2><div class="grid">' +
-    '<div class="f wide"><label>اسم المورد</label><input id="pes" list="dl-sup" value="' + esc(x.sup) + '" autocomplete="off"></div>' +
-    '<div class="f"><label>رقم الفاتورة</label><input id="pei" value="' + esc(x.inv) + '" autocomplete="off"></div>' +
-    '<div class="f"><label>التاريخ</label><input id="ped" type="date" value="' + esc(x.date) + '"></div>' +
-    '<div class="f wide"><label>الصنف</label><input id="pen" list="dl-items" value="' + esc(x.item) + '" autocomplete="off"></div>' +
-    '<div class="f"><label>كود الصنف</label><input id="pec" value="' + esc(x.code) + '" autocomplete="off"></div>' +
-    '<div class="f"><label>سعر الشراء</label><input id="pep" inputmode="decimal" value="' + x.price + '"></div>' +
-    '<div class="f"><label>الكمية</label><input id="peq" inputmode="decimal" value="' + x.qty + '"></div>' +
-    '<div class="f pnw hide"><label>الوحدة <span class="badge">صنف جديد</span></label><input id="peu" autocomplete="off"></div>' +
-    '<div class="f pnw hide"><label>التصنيف <span class="badge">صنف جديد</span></label><input id="peg" autocomplete="off"></div></div>' +
-    '<div class="note">الإجمالي = السعر × الكمية ويُحسب تلقائيًا. إن غيّرت الصنف إلى صنف مسجّل يظهر كوده، وإن كتبت صنفًا جديدًا يُسجَّل بكود تلقائي أو بالكود الذي تكتبه.</div><br>' +
-    '<div class="row"><button class="btn grn" id="psv">حفظ التعديل</button><button class="btn sec" id="pcn">إلغاء</button>' +
-    '<button class="btn" id="pdl" style="background:var(--red)">حذف السطر</button></div>';
-  $('#view').insertBefore(bx, $('#view').firstChild);
-  window.scrollTo(0, 0);
-  var n = $('#pen', bx), c = $('#pec', bx);
-  function onName() {
-    var nm = n.value.trim().toLowerCase();
-    var hit = B.items.filter(function (i) { return i.name.toLowerCase() === nm; })[0];
-    if (hit) { c.value = hit.code; c.readOnly = true; $$('.pnw', bx).forEach(function (e) { e.classList.add('hide'); }); }
-    else { if (c.readOnly) { c.value = ''; c.readOnly = false; } $$('.pnw', bx).forEach(function (e) { e.classList.toggle('hide', !nm); }); }
-  }
-  n.addEventListener('input', onName); n.addEventListener('change', onName);
-  var orig = { sup: x.sup, inv: x.inv, date: x.date, item: x.item, price: x.price, qty: x.qty };
-  $('#pcn').onclick = function () { bx.remove(); };
-  $('#psv').onclick = function () {
-    var b = this; busy(b, true);
-    call('webPUpdate', { row: row, orig: orig, nw: { sup: $('#pes').value, inv: $('#pei').value, date: $('#ped').value, item: $('#pen').value, code: $('#pec').value,
-      price: $('#pep').value, qty: $('#peq').value, unit: $('#peu').value, cat: $('#peg').value } }).then(function (r) {
-      busy(b, false);
-      if (!r.ok) { toast(r.msg, 'err'); return; }
-      toast(r.msg, 'ok'); bx.remove(); refreshP();
-    }).catch(function (e) { busy(b, false); toast(errMsg(e), 'err'); });
-  };
-  var armed = false;
-  $('#pdl').onclick = function () {
-    var b = this;
-    if (!armed) { armed = true; b.textContent = 'تأكيد الحذف نهائيًا'; return; }
-    busy(b, true);
-    call('webPDelete', { row: row, orig: orig }).then(function (r) {
-      busy(b, false);
-      if (!r.ok) { toast(r.msg, 'err'); return; }
-      toast(r.msg, 'ok'); bx.remove(); refreshP();
-    }).catch(function (e) { busy(b, false); toast(errMsg(e), 'err'); });
-  };
-}
 
 /* ---------- تعديل / حذف حركة يومية ---------- */
 var JR = {}, JOFF = 0;
@@ -746,15 +696,6 @@ function jStats(t, count) {
 }
 
 /* ---------- سجل اليومية (كل الأعمدة مع الرصيد ورصيد الذمم ووقت الإدخال) ---------- */
-function vJLog() {
-  var L = B.labels;
-  $('#view').innerHTML =
-    '<div class="card"><div class="grid"><div class="f wide"><label>كلمة في البيان</label><input id="gq" autocomplete="off" onkeydown="if(event.key===\'Enter\')doJLog(0)"></div>' +
-    '<div class="f"><label>من تاريخ</label><input id="gf" type="date"></div><div class="f"><label>إلى تاريخ</label><input id="gt" type="date"></div>' +
-    '<div class="f"><label>النوع</label><select id="gy"><option>الكل</option><option>' + esc(L.inn) + '</option><option>' + esc(L.out) + '</option><option>' + esc(L.due) + '</option></select></div></div><br>' +
-    '<button class="btn" onclick="doJLog(0)">عرض</button></div><div id="gres"></div>';
-  doJLog(0);
-}
 
 
 /* ======================= قسم قيود الموردين (ملف قيود الموردين) ======================= */
@@ -1905,10 +1846,6 @@ function jTable(rows, t, count, bal) {
   }).join('');
   var tot = '<tr class="tot"><td colspan="2">الإجمالي (' + count + ' حركة)</td>' + (hd ? '<td>' + jm(t.ldue, t.due) + '</td>' : '') + '<td>' + jm(t.lout, t.out) + '</td><td>' + jm(t.linn, t.inn) + '</td>' + (bal ? '<td></td>' : '') + '</tr>';
   return '<div class="note">اضغط على أي سطر لتعديله.</div><div class="tw"><table class="nocard dtbl">' + head + body + tot + '</table></div>';
-}
-function editBtn(x) {
-  var inv = x.link && x.link.indexOf('INV|') === 0;
-  return '<td><button class="btn sec sm" onclick="editJ(' + x.row + ')">' + (inv ? 'فتح الفاتورة' : 'تعديل') + '</button></td>';
 }
 function editJ(row) {
   var x = JR[row]; if (!x) return;
@@ -3403,16 +3340,6 @@ function saveCurs() {
     busy(b, false); SETS = s; B.set = s.set; toast('تم حفظ العملات', 'ok'); renderSettings();
   }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
-function savePin(off) {
-  var p = { old: $('#pold') ? en($('#pold').value) : '', pin: '' };
-  if (!off) {
-    var a = en($('#pnew').value), a2 = en($('#pnew2').value);
-    if (!/^\d{4,8}$/.test(a)) { toast('الرمز يجب أن يكون من 4 إلى 8 أرقام', 'err'); return; }
-    if (a !== a2) { toast('الرمزان غير متطابقين', 'err'); return; }
-    p.pin = a;
-  }
-  call('webSetPin', p).then(function (r) { setTok(r.tok); toast(off ? 'تم إلغاء الرمز' : 'تم حفظ الرمز', 'ok'); vSettings(); }, function (e) { toast(errMsg(e), 'err'); });
-}
 function backupNow() {
   var b = $('#bkn'); busy(b, true); b.textContent = 'جارٍ إنشاء النسخة…';
   call('webBackupNow').then(function () { toast('تم إنشاء النسخة الاحتياطية', 'ok'); vSettings(); },
@@ -4416,7 +4343,6 @@ onDom(function () { tblCards(); zebraCards(); });
     if (!APP || W.__UI_ON)
         return;
     W.__UI_ON = 1;
-    var GH = false;
     function g(name) { try {
         return (0, eval)('typeof ' + name + ' !== "undefined" ? ' + name + ' : null');
     }
@@ -4515,10 +4441,6 @@ onDom(function () { tblCards(); zebraCards(); });
             o.remove(); };
         document.body.appendChild(o);
         return o;
-    }
-    function moreSheet() {
-        var bs = Array.prototype.slice.call(document.querySelectorAll('#nav button'));
-        sheet('كل الصفحات', bs.map(function (b) { return [E(b.textContent), function () { b.click(); }]; }));
     }
     /* ---------- شريط التنقل + زر الإضافة ---------- */
     var nav, fab;
@@ -4677,23 +4599,6 @@ onDom(function () { tblCards(); zebraCards(); });
         b.onclick = fn;
         return b;
     }
-    function tidyGh() {
-        var top = document.querySelector('header .top');
-        if (!top || top.querySelector('.ui-hgrp'))
-            return;
-        var grp = el('<div class="ui-hgrp"></div>');
-        var old = top.querySelector('button[onclick*="go(S.page)"]');
-        grp.appendChild(hbtn('ref', 'تحديث', function () { var S = g('S'); W.go(S ? S.page : 'dash'); }));
-        grp.appendChild(hbtn('set', 'الإعدادات', function () { W.go('sett'); }));
-        grp.appendChild(hbtn('home', 'الرئيسية', function () { W.go('dash'); }));
-        Array.prototype.forEach.call(top.querySelectorAll(':scope > .ui-hbtn'), function (b) { b.remove(); });
-        if (old)
-            old.remove();
-        top.appendChild(grp);
-        ghHome();
-    }
-    function ghHome() { var b = document.querySelector('.ui-hgrp [data-ui="home"]'), S = g('S'); if (b)
-        b.classList.toggle('hide', !S || S.page === 'dash'); }
     function tidyHeader() {
         ;
         var h = CFG.header();
@@ -4898,7 +4803,6 @@ onDom(function () { tblCards(); zebraCards(); });
     if (!APP || W.__UI2_ON)
         return;
     W.__UI2_ON = 1;
-    var GH = false;
     function g(name) { try {
         return (0, eval)('typeof ' + name + ' !== "undefined" ? ' + name + ' : null');
     }
@@ -5233,7 +5137,6 @@ onDom(function () { tblCards(); zebraCards(); });
     if (!APP || W.__UI3_ON)
         return;
     W.__UI3_ON = 1;
-    var GH = false;
     function g(name) { try {
         return (0, eval)('typeof ' + name + ' !== "undefined" ? ' + name + ' : null');
     }
@@ -5608,11 +5511,6 @@ onDom(function () { tblCards(); zebraCards(); });
             });
         });
     })();
-    /* ================= 8) التنقل بين التطبيقين ================= */
-    var OTHER = { url: 'ghadaq/', icon: 'ghadaq/icon-192.png?v=4', name: 'يومية غدق' };
-    W.__u3noSw = 1; /* زر التنقل بين التطبيقين أُلغي بطلب المستخدم */
-    function goOther() { location.href = new URL(OTHER.url, location.href).href; }
-    /* زر التنقل بين التطبيقين أُلغي بطلب المستخدم */
     /* ================= 10) الأجهزة المتصلة ================= */
     function devId() { var k = 'rt_dev_' + APP.id, v = ls(k); if (!v) {
         v = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
