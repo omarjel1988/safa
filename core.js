@@ -462,7 +462,7 @@
     fetch(CFB + '/dv?app=' + (APP.mode === 'ghadaq' ? 'gh' : 'safa'), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       DVBUSY = false; var n = d && d.n;
       if (DVN === null || n === DVN) { DVN = n; return; }
-      DVN = n; locSoon(); imgLoad();
+      DVN = n; locSoon(); imgLoad(); commLoad();
       if ((d.dev && d.dev === DEVID) || Date.now() - OWNAT < 15000) return;
       try { if (W.RT_DV && W.RT_DV()) return; } catch (e) { /* 3.41 */ }
       var a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
@@ -937,5 +937,201 @@
     };
     load();
   }
-  W.RT = { maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  /* ===================== 3.50: التواصل بين المستخدمين (الصفاء) ===================== */
+  var CM = { items: [], users: [], me: '', admin: 0 }, CMQ = [], CMAT = 0, CMTAB = 'msg';
+  try { var c0 = JSON.parse(localStorage.getItem('safa_comm') || 'null'); if (c0) CM = c0; CMQ = JSON.parse(localStorage.getItem('safa_comm_q') || '[]') || []; } catch (e) { /* */ }
+  var cE = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var cJ = function (s) { return cE(JSON.stringify(String(s))); };
+  function cApi(o) { return fetch(CFB + '/comm', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ tok: tokNow(), dev: DEVID }, o)) }).then(function (r) { return r.json(); }); }
+  function cKeep() { try { localStorage.setItem('safa_comm', JSON.stringify(CM)); localStorage.setItem('safa_comm_q', JSON.stringify(CMQ)); } catch (e) { /* */ } }
+  function cName(u) { var x = CM.users.filter(function (y) { return y.u === u; })[0]; return x ? x.name : (u === '*' ? 'الجميع' : u); }
+  function cTime(t) { var d = new Date(t), n = new Date(), s = d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === n.toDateString() ? 'اليوم ' + s : d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short' }) + ' ' + s; }
+  function cUnread(x) {
+    if (x.frm === CM.me || (x.reads && x.reads[CM.me])) return false;
+    if (x.t === 'msg') return x.to === '*' || x.to === CM.me;
+    if (x.t === 'task') return x.to === CM.me && !x.st;
+    if (x.t === 'note') return (x.men || []).indexOf(CM.me) > -1;
+    return x.t === 'board' || x.t === 'shift';
+  }
+  function commLoad(force) {
+    if (LAPP !== 'safa' || !tokNow() || (!force && Date.now() - CMAT < 2500)) return Promise.resolve();
+    CMAT = Date.now(); cFlush();
+    return cApi({ op: 'list' }).then(function (j) { if (!j || !j.ok) return; CM = { items: j.items, users: j.users, me: j.me, admin: j.admin }; cKeep(); cBadge(); cRedraw(); }, function () { });
+  }
+  /* صندوق الإرسال: ما كُتب دون اتصال يُرسل تلقائيًا */
+  var CMF = 0;
+  function cFlush() {
+    if (!CMQ.length || CMF || navigator.onLine === false) return; CMF = 1;
+    var x = CMQ[0];
+    cApi(x).then(function (j) { CMF = 0; if (j && (j.ok || j.err)) { CMQ.shift(); cKeep(); if (j.err && W.toast) W.toast('لم تُرسل: ' + j.err, 'err'); } if (CMQ.length) cFlush(); else commLoad(true); }, function () { CMF = 0; });
+  }
+  W.addEventListener('online', function () { cFlush(); });
+  function cAdd(o) {
+    o = Object.assign({ op: 'add', oid: DEVID + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6) }, o);
+    var tmp = Object.assign({ id: 'q' + Date.now(), at: Date.now(), frm: CM.me, to: o.to || '*', st: 0, men: o.men || [], reads: {}, pend: 1 }, o); CM.items.unshift(tmp); CMQ.push(o); cKeep(); cRedraw(); cFlush();
+    return Promise.resolve();
+  }
+  function cAct(o, okMsg) { return cApi(o).then(function (j) { if (!j || !j.ok) throw new Error((j && j.err) || 'تعذّر'); if (okMsg && W.toast) W.toast(okMsg, 'ok'); return commLoad(true); }).catch(function (e) { if (W.toast) W.toast(e.message || 'تعذّر الاتصال', 'err'); }); }
+  /* زر 💬 في الرأس مع عدد غير المقروء */
+  function cBtn() {
+    if (LAPP !== 'safa') return; var hb = document.querySelector('header .hb'); if (!hb || hb.querySelector('.cm-btn')) return;
+    var anc = hb.querySelector('.u3-sbtn') || hb.querySelector('.ui-share') || hb.querySelector('.ui-aa'); if (!anc) return;
+    var b = document.createElement('button'); b.className = 'ui-hbtn cm-btn'; b.title = 'الرسائل والمهام والملاحظات'; b.style.position = 'relative';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="cm-n" style="position:absolute;top:-4px;left:-4px;background:#E53935;color:#fff;border-radius:9px;font-size:11px;min-width:17px;height:17px;line-height:17px;padding:0 4px;display:none;font-weight:800"></span>';
+    b.onclick = function () { commOpen(); }; hb.insertBefore(b, anc); cBadge();
+  }
+  setInterval(cBtn, 1500);
+  function cBadge() { var n = CM.items.filter(cUnread).length, s = document.querySelector('.cm-n'); if (s) { s.textContent = n > 99 ? '99+' : n; s.style.display = n ? 'inline-block' : 'none'; } }
+  /* ---------- مركز التواصل ---------- */
+  var CTABS = [['msg', '💬 الرسائل'], ['task', '📋 المهام'], ['note', '📝 الملاحظات'], ['board', '📌 اللوحة'], ['shift', '🔁 الورديات']];
+  function commOpen(tab) {
+    if (tab) CMTAB = tab; var old = document.getElementById('cm-pop'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'dpop'; o.id = 'cm-pop';
+    o.innerHTML = '<div class="dbox" style="max-width:680px"><div class="dhd" style="background:linear-gradient(135deg,#1F4E79,#2E6DA4)"><button data-x="c">✕</button><b>💬 التواصل</b><span style="min-width:40px"></span></div><div class="dbd"><div class="cm-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div><div class="cm-body"></div></div></div>';
+    o.addEventListener('click', function (e) { if (e.target === o || e.target.getAttribute('data-x') === 'c') o.remove(); });
+    document.body.appendChild(o); cRedraw(); commLoad(true);
+  }
+  function cRedraw() {
+    cBadge(); try { if (W.CUR === 'home') { var hc = document.getElementById('cm-home'); if (hc) hc.remove(); homeComm(document.getElementById('view')); } } catch (e) { /* */ }
+    var o = document.getElementById('cm-pop'); if (!o) { cNotesRedraw(); return; }
+    var cnt = function (t) { return CM.items.filter(function (x) { return x.t === t && cUnread(x); }).length; };
+    o.querySelector('.cm-tabs').innerHTML = CTABS.map(function (t) { var n = cnt(t[0]); return '<button class="btn sm ' + (t[0] === CMTAB ? '' : 'sec') + '" data-t="' + t[0] + '">' + t[1] + (n ? ' <b style="background:#E53935;color:#fff;border-radius:8px;padding:0 6px;font-size:11px">' + n + '</b>' : '') + '</button>'; }).join('');
+    o.querySelectorAll('.cm-tabs button').forEach(function (b) { b.onclick = function () { CMTAB = b.getAttribute('data-t'); cRedraw(); }; });
+    var body = o.querySelector('.cm-body'), keep = body.querySelector('textarea'), kv = keep ? keep.value : '';
+    body.innerHTML = cTab(CMTAB); var ta = body.querySelector('textarea'); if (ta && kv) ta.value = kv;
+    cWire(body);
+    /* تعليم المعروض مقروءًا */
+    var ids = CM.items.filter(function (x) { return x.t === CMTAB && cUnread(x) && typeof x.id === 'number'; }).map(function (x) { return x.id; });
+    if (ids.length) { CM.items.forEach(function (x) { if (ids.indexOf(x.id) > -1) { x.reads = x.reads || {}; x.reads[CM.me] = Date.now(); } }); cKeep(); setTimeout(cBadge, 0); cApi({ op: 'read', ids: ids }).catch(function () { }); setTimeout(function () { var oo = document.getElementById('cm-pop'); if (oo) oo.querySelectorAll('.cm-tabs button').forEach(function (b) { var t = b.getAttribute('data-t'), n = cnt(t), s = b.querySelector('b'); if (!n && s) s.remove(); }); }, 0); }
+  }
+  function cUsersOpt(sel, all) { return (all ? '<option value="*">الجميع</option>' : '<option value="">— اختر —</option>') + CM.users.filter(function (u) { return u.u !== CM.me; }).map(function (u) { return '<option value="' + cE(u.u) + '"' + (u.u === sel ? ' selected' : '') + '>' + cE(u.name) + '</option>'; }).join(''); }
+  function cRefLink(x) { return x.ref ? ' <a href="#" data-ref="' + cE(x.ref) + '" style="font-size:12px">↗ ' + cE(x.rl || 'فتح') + '</a>' : ''; }
+  function cItem(x, extra) {
+    var rd = Object.keys(x.reads || {}).filter(function (u) { return u !== x.frm; }).map(cName);
+    return '<div class="phl" style="cursor:default;display:block;' + (cUnread(x) ? 'border-right:4px solid #E53935;' : '') + (x.pend ? 'opacity:.6;' : '') + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><span><b>' + cE(cName(x.frm)) + '</b>' + (x.t === 'msg' ? ' ← ' + cE(cName(x.to)) : '') + '<small> · ' + cTime(x.at) + (x.pend ? ' · ⏳ بانتظار الإرسال' : '') + '</small></span>' +
+      ((x.frm === CM.me || CM.admin) && !x.pend ? '<button class="btn sec sm" data-del="' + x.id + '" style="padding:0 8px;min-height:24px">✕</button>' : '') + '</div>' +
+      '<div style="white-space:pre-wrap;margin:4px 0">' + cE(x.txt).replace(/@([^\s@،,]+)/g, '<b style="color:#1565C0">@$1</b>') + '</div>' + (extra || '') + cRefLink(x) +
+      (x.frm === CM.me && x.t === 'msg' && rd.length ? '<div style="font-size:11px;color:#2E7D32">✓✓ قرأها: ' + cE(rd.join('، ')) + '</div>' : '') + '</div>';
+  }
+  function cTab(t) {
+    var L = CM.items.filter(function (x) { return x.t === t; }), h = '';
+    if (t === 'msg') {
+      h = '<div class="card" style="margin:0 0 10px"><div class="grid"><div class="f"><label>إلى</label><select data-f="to">' + cUsersOpt('*', 1) + '</select></div></div><textarea data-f="txt" rows="2" placeholder="اكتب رسالة…" style="width:100%;margin-top:6px"></textarea><div style="margin-top:6px"><button class="btn grn sm" data-go="msg">إرسال</button></div></div>';
+      h += L.length ? L.map(function (x) { return cItem(x); }).join('') : '<div class="muted">لا رسائل بعد.</div>';
+    } else if (t === 'task') {
+      var today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+      var mine = L.filter(function (x) { return x.to === CM.me && !x.st; }), byme = L.filter(function (x) { return x.frm === CM.me && x.to !== CM.me && !x.st; }), done = L.filter(function (x) { return x.st; }).slice(0, 20);
+      var row = function (x) { var late = x.due && !x.st && x.due < today; return cItem(x, '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px">' + (x.to !== CM.me ? '<span>👤 ' + cE(cName(x.to)) + '</span>' : '') + (x.due ? '<span style="color:' + (late ? '#C62828' : '#546E7A') + '">📅 ' + cE(x.due) + (late ? ' (متأخرة)' : '') + '</span>' : '') + (x.st ? '<span style="color:#2E7D32">✅ أنجزها ' + cE(cName(x.by2)) + ' · ' + cTime(x.at2) + '</span> <button class="btn sec sm" data-undo="' + x.id + '" style="min-height:24px">إعادة فتح</button>' : (typeof x.id === 'number' && (x.to === CM.me || x.frm === CM.me || CM.admin) ? '<button class="btn grn sm" data-done="' + x.id + '" style="min-height:26px">✓ تمت</button>' : '')) + '</div>'); };
+      h = '<div class="card" style="margin:0 0 10px"><div class="grid"><div class="f"><label>تكليف</label><select data-f="to">' + cUsersOpt('', 0) + '<option value="' + cE(CM.me) + '">أنا</option></select></div><div class="f"><label>الموعد</label><input type="date" data-f="due"></div></div><textarea data-f="txt" rows="2" placeholder="المهمة…" style="width:100%;margin-top:6px"></textarea><div style="margin-top:6px"><button class="btn grn sm" data-go="task">إضافة المهمة</button></div></div>';
+      h += '<h3 style="margin:8px 0">مهامي (' + mine.length + ')</h3>' + (mine.map(row).join('') || '<div class="muted">لا مهام عليك 👍</div>') +
+        (byme.length ? '<h3 style="margin:12px 0 8px">كلّفت بها غيري (' + byme.length + ')</h3>' + byme.map(row).join('') : '') +
+        (done.length ? '<h3 style="margin:12px 0 8px">المنجزة مؤخرًا</h3>' + done.map(row).join('') : '');
+    } else if (t === 'note') {
+      var me2 = L.filter(function (x) { return (x.men || []).indexOf(CM.me) > -1; }), rest = L.filter(function (x) { return (x.men || []).indexOf(CM.me) < 0; }).slice(0, 40);
+      h = '<div class="note" style="margin-top:0">الملاحظات تُكتب على الفواتير والأصناف والموردين من زر «💬 ملاحظات» في كل منها. اكتب @ ثم اسم الموظف ليصله إشعار.</div>' +
+        '<h3 style="margin:8px 0">ذُكرتَ فيها (' + me2.length + ')</h3>' + (me2.map(function (x) { return cItem(x); }).join('') || '<div class="muted">لا شيء.</div>') +
+        '<h3 style="margin:12px 0 8px">أحدث الملاحظات</h3>' + (rest.map(function (x) { return cItem(x); }).join('') || '<div class="muted">لا ملاحظات بعد.</div>');
+    } else if (t === 'board') {
+      var P = L.filter(function (x) { return x.pin; }), O = L.filter(function (x) { return !x.pin; }).slice(0, 10);
+      h = (CM.admin ? '<div class="card" style="margin:0 0 10px"><textarea data-f="txt" rows="2" placeholder="إعلان يظهر للجميع في الرئيسية…" style="width:100%"></textarea><div style="margin-top:6px"><button class="btn grn sm" data-go="board">نشر في اللوحة</button></div></div>' : '') +
+        (P.map(function (x) { return cItem(x, CM.admin && typeof x.id === 'number' ? '<button class="btn sec sm" data-pin="' + x.id + '" data-v="0" style="min-height:24px">إزالة من الرئيسية</button>' : ''); }).join('') || '<div class="muted">لا إعلانات.</div>') +
+        (O.length ? '<h3 style="margin:12px 0 8px">إعلانات سابقة</h3>' + O.map(function (x) { return cItem(x, CM.admin ? '<button class="btn sec sm" data-pin="' + x.id + '" data-v="1" style="min-height:24px">تثبيت</button>' : ''); }).join('') : '');
+    } else if (t === 'shift') {
+      h = '<div class="card" style="margin:0 0 10px"><b>تسليم ورديتي</b><div class="note" style="margin:4px 0">يُرفق تلقائيًا ملخص مبيعاتك اليوم، ويصل إشعار لكل الموظفين.</div><textarea data-f="txt" rows="3" placeholder="ملاحظات للوردية التالية: نقص، طلبات زبائن، مبالغ…" style="width:100%"></textarea><div style="margin-top:6px"><button class="btn grn sm" data-go="shift">تسليم الوردية</button></div></div>' +
+        (L.slice(0, 30).map(function (x) { return cItem(x); }).join('') || '<div class="muted">لا تسليمات بعد.</div>');
+    }
+    return h;
+  }
+  function cOpenRef(ref) {
+    var p = document.getElementById('cm-pop'); if (p) p.remove(); var q = document.getElementById('cm-npop'); if (q) q.remove();
+    var i = ref.indexOf(':'), k = ref.slice(0, i), v = ref.slice(i + 1);
+    try {
+      if (k === 'inv' && W.openInv) W.openInv(v);
+      else if (k === 'item' && W.itemCard) { var j = v.indexOf('|'); W.itemCard(v.slice(0, j), v.slice(j + 1)); }
+      else if (k === 'sup' && W.SUP) W.SUP.openStmt(v);
+      else if (k === 'sale' && W.go) W.go('sinv');
+    } catch (e) { /* */ }
+  }
+  function cMentions(txt) { var m = []; CM.users.forEach(function (u) { if (txt.indexOf('@' + u.name) > -1 || txt.indexOf('@' + u.u) > -1) m.push(u.u); }); return m; }
+  function cWire(root) {
+    root.querySelectorAll('[data-go]').forEach(function (b) {
+      b.onclick = function () {
+        var t = b.getAttribute('data-go'), box = b.closest('.card'), f = function (n) { var e = box.querySelector('[data-f="' + n + '"]'); return e ? e.value.trim() : ''; };
+        var txt = f('txt'); if (!txt) { if (W.toast) W.toast('اكتب النص', 'err'); return; }
+        if (t === 'task' && !f('to')) { if (W.toast) W.toast('اختر الموظف', 'err'); return; }
+        var o = { t: t, txt: txt, to: f('to') || '*', due: f('due'), men: cMentions(txt), ref: box.getAttribute('data-ref') || '', rl: box.getAttribute('data-rl') || '' };
+        var go2 = function () { cAdd(o); box.querySelectorAll('textarea,input[type=date]').forEach(function (e) { e.value = ''; }); if (W.toast) W.toast(navigator.onLine === false ? '📴 ستُرسل عند عودة الاتصال' : '✓ أُرسلت', 'ok'); };
+        if (t === 'shift' && W.call) {
+          b.disabled = true;
+          W.call('webSalesToday').then(function (r) { var nm = cName(CM.me), D = (r && r.devs || []).filter(function (d) { return d.user === nm; }), s = D.reduce(function (a, d) { return a + d.s; }, 0), n = D.reduce(function (a, d) { return a + d.n; }, 0); o.txt += '\n— ملخص مبيعاتي اليوم: ' + n + ' فاتورة بقيمة ' + Math.round(s).toLocaleString('en-US') + ' ل.س'; b.disabled = false; go2(); }, function () { b.disabled = false; go2(); });
+        } else go2();
+      };
+    });
+    root.querySelectorAll('[data-done]').forEach(function (b) { b.onclick = function () { b.disabled = true; cAct({ op: 'done', id: +b.getAttribute('data-done') }, '✓ أُنجزت'); }; });
+    root.querySelectorAll('[data-undo]').forEach(function (b) { b.onclick = function () { cAct({ op: 'done', id: +b.getAttribute('data-undo'), undo: 1 }); }; });
+    root.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { if (confirm('حذف؟')) cAct({ op: 'del', id: +b.getAttribute('data-del') }, 'حُذفت'); }; });
+    root.querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () { cAct({ op: 'pin', id: +b.getAttribute('data-pin'), pin: +b.getAttribute('data-v') }); }; });
+    root.querySelectorAll('[data-ref]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); cOpenRef(a.getAttribute('data-ref')); }; });
+    root.querySelectorAll('textarea[data-f="txt"]').forEach(cMentionHelp);
+  }
+  /* مساعد الإشارة: كتابة @ تُظهر أسماء الموظفين */
+  function cMentionHelp(ta) {
+    if (ta._mh) return; ta._mh = 1; var bar = document.createElement('div'); bar.style.cssText = 'display:none;gap:6px;flex-wrap:wrap;margin-top:4px'; ta.parentNode.insertBefore(bar, ta.nextSibling);
+    ta.addEventListener('input', function () {
+      var v = ta.value.slice(0, ta.selectionStart), m = /@([^\s@]*)$/.exec(v); if (!m) { bar.style.display = 'none'; return; }
+      var L = CM.users.filter(function (u) { return u.u !== CM.me && u.name.indexOf(m[1]) === 0; }); if (!L.length) { bar.style.display = 'none'; return; }
+      bar.innerHTML = L.map(function (u) { return '<button type="button" class="btn sec sm" data-n="' + cE(u.name) + '">@' + cE(u.name) + '</button>'; }).join(''); bar.style.display = 'flex';
+      bar.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var p = ta.selectionStart, s = ta.value.slice(0, p).replace(/@([^\s@]*)$/, '@' + b.getAttribute('data-n') + ' '); ta.value = s + ta.value.slice(p); ta.focus(); bar.style.display = 'none'; }; });
+    });
+  }
+  /* ---------- ملاحظات على سجل (فاتورة، صنف، مورد، فاتورة بيع) ---------- */
+  var CNREF = null;
+  function notesBtn(ref, rl) {
+    if (LAPP !== 'safa') return ''; var n = CM.items.filter(function (x) { return x.t === 'note' && x.ref === ref; }).length;
+    return '<button type="button" class="btn sec sm cm-nb" data-ref="' + cE(ref) + '" data-rl="' + cE(rl) + '" onclick="event.stopPropagation();RT.notes(this.getAttribute(\'data-ref\'),this.getAttribute(\'data-rl\'))">💬 ملاحظات' + (n ? ' (' + n + ')' : '') + '</button>';
+  }
+  function notes(ref, rl) {
+    CNREF = { ref: ref, rl: rl }; var old = document.getElementById('cm-npop'); if (old) old.remove();
+    var o = document.createElement('div'); o.className = 'dpop'; o.id = 'cm-npop'; o.style.zIndex = 10040;
+    o.innerHTML = '<div class="dbox" style="max-width:560px"><div class="dhd" style="background:linear-gradient(135deg,#2E6DA4,#1F4E79)"><button data-x="c">✕</button><b>💬 ملاحظات: ' + cE(rl) + '</b><span style="min-width:40px"></span></div><div class="dbd"><div class="cm-nl"></div>' +
+      '<div class="card" style="margin:10px 0 0" data-ref="' + cE(ref) + '" data-rl="' + cE(rl) + '"><textarea data-f="txt" rows="2" placeholder="ملاحظة… اكتب @ لذكر موظف" style="width:100%"></textarea>' +
+      '<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:400"><input type="checkbox" data-f2="task" style="width:auto"> اجعلها مهمة لـ <select data-f2="to" style="width:auto">' + cUsersOpt('', 0) + '</select></label>' +
+      '<div style="margin-top:6px"><button class="btn grn sm" data-nadd="1">إضافة</button></div></div></div></div>';
+    o.addEventListener('click', function (e) { if (e.target === o || e.target.getAttribute('data-x') === 'c') o.remove(); });
+    document.body.appendChild(o);
+    var box = o.querySelector('[data-nadd]').closest('.card'); cMentionHelp(box.querySelector('textarea'));
+    o.querySelector('[data-nadd]').onclick = function () {
+      var txt = box.querySelector('textarea').value.trim(); if (!txt) return;
+      var tk = box.querySelector('[data-f2="task"]').checked, to = box.querySelector('[data-f2="to"]').value;
+      if (tk && !to) { if (W.toast) W.toast('اختر الموظف للمهمة', 'err'); return; }
+      cAdd({ t: 'note', txt: txt, ref: ref, rl: rl, men: cMentions(txt).concat(tk && to ? [to] : []) });
+      if (tk) cAdd({ t: 'task', txt: txt, to: to, ref: ref, rl: rl });
+      box.querySelector('textarea').value = ''; box.querySelector('[data-f2="task"]').checked = false;
+    };
+    cNotesRedraw(); commLoad(true);
+  }
+  function cNotesRedraw() {
+    var o = document.getElementById('cm-npop'); if (o && CNREF) {
+      var L = CM.items.filter(function (x) { return x.ref === CNREF.ref && (x.t === 'note' || x.t === 'task'); }).sort(function (a, b) { return a.at - b.at; });
+      var l = o.querySelector('.cm-nl'); l.innerHTML = L.length ? L.map(function (x) { return cItem(x, x.t === 'task' ? '<div style="font-size:13px">📋 مهمة لـ ' + cE(cName(x.to)) + (x.st ? ' — ✅ أُنجزت' : '') + '</div>' : ''); }).join('') : '<div class="muted">لا ملاحظات على هذا السجل بعد.</div>';
+      l.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { if (confirm('حذف؟')) cAct({ op: 'del', id: +b.getAttribute('data-del') }); }; });
+      var ids = L.filter(cUnread).filter(function (x) { return typeof x.id === 'number'; }).map(function (x) { return x.id; });
+      if (ids.length) { L.forEach(function (x) { if (ids.indexOf(x.id) > -1) { x.reads = x.reads || {}; x.reads[CM.me] = Date.now(); } }); cKeep(); cBadge(); cApi({ op: 'read', ids: ids }).catch(function () { }); }
+    }
+    document.querySelectorAll('.cm-nb').forEach(function (b) { var r = b.getAttribute('data-ref'), n = CM.items.filter(function (x) { return x.t === 'note' && x.ref === r; }).length; b.textContent = '💬 ملاحظات' + (n ? ' (' + n + ')' : ''); });
+  }
+  /* ---------- الرئيسية: اللوحة ومهامي ---------- */
+  function homeComm(host) {
+    if (!host || LAPP !== 'safa') return;
+    var P = CM.items.filter(function (x) { return x.t === 'board' && x.pin; }), T = CM.items.filter(function (x) { return x.t === 'task' && x.to === CM.me && !x.st; }), U = CM.items.filter(cUnread).length;
+    if (!P.length && !T.length && !U) return;
+    var d = document.createElement('div'); d.className = 'card'; d.id = 'cm-home'; d.style.borderRight = '4px solid #F2B640';
+    d.innerHTML = P.map(function (x) { return '<div style="margin-bottom:6px">📌 <b>' + cE(x.txt) + '</b> <small style="opacity:.65">— ' + cE(cName(x.frm)) + '</small></div>'; }).join('') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">' + (T.length ? '<button class="btn sm" data-t="task">📋 مهامي (' + T.length + ')</button>' : '') + (U ? '<button class="btn sec sm" data-t="msg">💬 غير مقروء (' + U + ')</button>' : '') + '</div>';
+    d.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { commOpen(b.getAttribute('data-t')); }; });
+    var f = host.querySelector('.hero'); if (f && f.nextSibling) host.insertBefore(d, f.nextSibling); else host.insertBefore(d, host.firstChild);
+  }
+  if (/#comm/.test(location.hash)) setTimeout(function () { commOpen(); }, 2500);
+  setTimeout(function () { commLoad(true); }, 2000);
+  W.RT = { notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();

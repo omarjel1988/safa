@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.49';
+window.APP_VER = '3.50';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -968,7 +968,7 @@ var SUP = (function () {
       return '<h1>كشف حساب مورد</h1><p class="sub">اختر المورد والفترة: يظهر الرصيد المرحّل قبل الفترة ثم الحركات برصيد تراكمي.</p>' +
         '<div class="card"><div class="grid"><label class="f"><span>اسم المورد</span><select id="k-sup"></select></label>' +
         '<label class="f"><span>من تاريخ</span><input id="k-from" type="date"></label><label class="f"><span>إلى تاريخ</span><input id="k-to" type="date"></label></div></div>' +
-        '<div id="k-stats" class="stats"></div><div class="wab noprint"><button type="button" onclick="supShortWA()">🟢 إرسال كشف مختصر للمورد (واتساب)</button>' + (can('jour', 'a') ? '<button type="button" onclick="payPop(SUP.curSup())">💵 سداد للمورد</button>' : '') + (can('sup', 'a') ? '<button type="button" onclick="retPop(SUP.curSup())">↩︎ مرتجع للمورد</button>' : '') + '</div><div id="k-tbl"></div>';
+        '<div id="k-stats" class="stats"></div><div class="wab noprint"><button type="button" onclick="supShortWA()">🟢 إرسال كشف مختصر للمورد (واتساب)</button>' + (can('jour', 'a') ? '<button type="button" onclick="payPop(SUP.curSup())">💵 سداد للمورد</button>' : '') + (can('sup', 'a') ? '<button type="button" onclick="retPop(SUP.curSup())">↩︎ مرتجع للمورد</button>' : '') + '<button type="button" onclick="if(SUP.curSup())RT.notes(\'sup:\'+SUP.curSup(),SUP.curSup())">💬 ملاحظات</button></div><div id="k-tbl"></div>';
     },
     init: function (d) {
       d.querySelector('#k-from').value = yearStart(); d.querySelector('#k-to').value = today();
@@ -1601,7 +1601,7 @@ function renderInv() {
   var pf = function (x) { return (+x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); };
   var info = [['المورد', esc(v.sup)], ['رقم الفاتورة', esc(v.inv)], ['التاريخ', esc(v.date)], ['الدفع', esc(v.pay || 'غير محدد') + (v.method ? ' · ' + esc(v.method) : '')],
     ['العملة', v.cur ? esc(v.cur) + ' · سعر الصرف ' + fmtRate(v.rate, v.cur) : esc(v.base)], ['المصدر', esc(v.src) + (v.time ? ' · ' + esc(v.time) : '')]];
-  $('#view').innerHTML = '<div class="row noprint" style="margin-bottom:12px"><button class="btn sec sm" onclick="go(\'pinv\')">← كل الفواتير</button></div>' +
+  $('#view').innerHTML = '<div class="row noprint" style="margin-bottom:12px"><button class="btn sec sm" onclick="go(\'pinv\')">← كل الفواتير</button>' + (window.RT && RT.notesBtn ? RT.notesBtn('inv:' + v.key, 'فاتورة ' + v.inv + ' — ' + v.sup) : '') + '</div>' +
     '<div class="invnav noprint" id="invnav"></div>' +
     '<div class="card"><h2>فاتورة شراء رقم ' + esc(v.inv) + '</h2><div class="stats">' + info.map(function (x) { return '<div class="st"><small>' + x[0] + '</small><b style="font-size:15.5px">' + x[1] + '</b></div>'; }).join('') + '</div>' +
     tbl(['#', 'كود الصنف', 'الصنف'].concat(hb ? ['السعر الأساسي' + cu, 'السعر بعد الخصم' + cu] : ['السعر' + cu], ['الكمية', 'الإجمالي' + cu]), v.lines.map(function (l, i) {
@@ -2316,7 +2316,7 @@ function saleView(x) {
   if (!x) return; SALEV = x;
   var o = document.createElement('div'); o.className = 'dpop'; o.id = 'svpop';
   o.innerHTML = '<div class="dbox" style="max-width:520px"><div class="dhd" style="background:linear-gradient(135deg,#8E2440,#B23A48)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>فاتورة بيع ' + esc(x.no) + '</b><span style="min-width:40px"></span></div>' +
-    '<div class="dbd"><div class="note" style="margin-top:0">' + esc(x.date) + ' · ' + esc(x.cust || 'نقدي') + (x.user ? ' · ' + esc(x.user) : '') + '</div>' +
+    '<div class="dbd">' + (window.RT && RT.notesBtn ? '<div style="margin-bottom:6px">' + RT.notesBtn('sale:' + x.id, 'فاتورة بيع ' + (x.no || '')) + '</div>' : '') + '<div class="note" style="margin-top:0">' + esc(x.date) + ' · ' + esc(x.cust || 'نقدي') + (x.user ? ' · ' + esc(x.user) : '') + '</div>' +
     x.lines.map(function (l) { return '<div class="phl" style="cursor:default"><span>' + esc(l.n) + (l.k > 1 ? ' <span class="puc">' + esc(unitLbl(l)) + '</span>' : '') + '<small>' + esc(l.q) + ' × ' + ls0(l.p) + (l.cost ? ' · التكلفة ' + ls0(l.cost) : '') + '</small></span><b>' + ls0(l.q * l.p) + '</b></div>'; }).join('') +
     '<div class="phl" style="cursor:default;border-top:2px solid var(--bd)"><span><b>الإجمالي</b>' + (x.profit != null && x.nc !== undefined ? '<small>الربح ' + ls0(x.profit) + ' ل.س' + (x.nc ? ' (' + x.nc + ' صنف بلا تكلفة)' : '') + '</small>' : '') + '</span><b>' + ls0(x.total) + ' ل.س</b></div>' +
     '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(saleText(SALEV)),\'_blank\')">واتساب</button>' +
@@ -2511,7 +2511,7 @@ function itemCardHtml(r) {
   h += '<div class="card"><h2>المشتريات (' + r.pn + ' مرة · ' + ls0(r.pq) + ' ' + esc(x.u || 'وحدة') + ')</h2>' + (r.sups.length ? '<div style="margin-bottom:6px">' + r.sups.map(function (s) { return '<span class="uchip" style="margin:2px">' + esc(s.sup) + ' · ' + s.n + ' مرة' + (M && s.lp ? ' · آخر ' + money(s.lp) : '') + '</span>'; }).join('') + '</div>' : '') +
     (r.buys.length ? r.buys.slice(0, 12).map(function (b) { return '<div class="phl" onclick="$(\'#icpop\').remove();openInv(' + esc(JSON.stringify(b.key)) + ')"><span>' + esc(b.sup) + ' <small>فاتورة ' + esc(b.inv) + ' · ' + esc(b.d) + '</small></span><b>' + ls0(b.q) + (M && b.p ? ' × ' + money(b.p) : '') + '</b></div>'; }).join('') : '<div class="muted">لم يُشترَ بعد</div>') + '</div>';
   if (r.counts.length) h += '<div class="card"><h2>الجرد</h2>' + r.counts.map(function (k) { return '<div class="phl" style="cursor:default"><span>' + esc(k.d) + '</span><b>' + ls0(k.q) + '</b></div>'; }).join('') + '</div>';
-  h += '<div class="row" style="margin-top:6px">' + (canTab('sprice') ? '<button class="btn sec" onclick="$(\'#icpop\').remove();SPQ=' + esc(JSON.stringify(x.n)) + ';go(\'sprice\')">🏷️ السعر والباركود</button>' : '') +
+  h += '<div class="row" style="margin-top:6px">' + (window.RT && RT.notesBtn ? RT.notesBtn('item:' + x.c + '|' + x.n, x.n) : '') + (canTab('sprice') ? '<button class="btn sec" onclick="$(\'#icpop\').remove();SPQ=' + esc(JSON.stringify(x.n)) + ';go(\'sprice\')">🏷️ السعر والباركود</button>' : '') +
     (r.sups.length ? '<button class="btn grn" onclick="icOrder()">📦 اطلب</button>' : '') + (can('sup', 'a') && r.sups.length ? '<button class="btn sec" onclick="$(\'#icpop\').remove();retPop(' + esc(JSON.stringify(r.sups[0].sup)) + ',{c:' + esc(JSON.stringify(x.c)) + ',n:' + esc(JSON.stringify(x.n)) + '})">↩︎ مرتجع للمورد</button>' : '') + '</div>';
   return h;
 }
@@ -3041,6 +3041,7 @@ function vHome() {
     '<div id="dash2"></div>';
   if (DASH) renderDash();
   call('webDash').then(dashGot).catch(function () { var k = $('#kpis'); if (k && CUR === 'home' && !DASH) k.innerHTML = ''; });
+  try { if (window.RT && RT.homeComm) RT.homeComm($('#view')); } catch (e) { /* 3.50 */ }
 }
 /* قيود الموردين ← ملخص الأرصدة: بطاقات الموردين مع بحث وترتيب (الضغط على البطاقة يفتح كشف المورد) */
 function supCards() {
