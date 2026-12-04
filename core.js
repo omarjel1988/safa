@@ -981,6 +981,35 @@
     b.onclick = function () { commOpen(); }; hb.insertBefore(b, anc); cBadge();
   }
   setInterval(cBtn, 1500);
+  /* 3.51: ترتيب الشريط العلوي (الصفاء) — يبقى ظاهرًا: الرئيسية، البحث، التواصل، وزر «⋯» يجمع الباقي (تحديث، الإعدادات، المظهر، عرض أفقي، طباعة ومشاركة).
+     الأزرار الأصلية تبقى في الصفحة مخفية حتى تعمل وظائفها كما هي، والقائمة تضغطها نيابةً عنك. */
+  var HBM = [['[data-ui="ref"]', 'تحديث البيانات'], ['[data-ui="set"]', 'الإعدادات'], ['.ui-aa', 'المظهر وحجم الخط'], ['.ui-rot', 'عرض أفقي'], ['.ui-share', 'طباعة ومشاركة']];
+  function hbTidy() {
+    if (LAPP !== 'safa') return; var hb = document.querySelector('header .hb'); if (!hb) return;
+    if (!document.getElementById('hbm-css')) { var st = document.createElement('style'); st.id = 'hbm-css'; st.textContent = '.hb .hbm-hid{display:none!important}.hbm-sheet{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.35)}.hbm-sheet .bx{position:absolute;top:58px;left:10px;background:#fff;color:#1d2733;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px;padding:6px;font:600 15px Cairo,-apple-system,sans-serif}.hbm-sheet button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-align:right;cursor:pointer}.hbm-sheet button:hover{background:#f1f4f8}.hbm-sheet svg{width:20px;height:20px;flex:none}.hbm-sheet .ic{width:22px;text-align:center;flex:none;font-weight:900}body.dark .hbm-sheet .bx,html.dark .hbm-sheet .bx{background:#1e2733;color:#e8edf3}body.dark .hbm-sheet button:hover{background:#2a3644}'; document.head.appendChild(st); }
+    HBM.forEach(function (m) { var b = hb.querySelector(m[0]); if (b && !b.classList.contains('hbm-hid')) b.classList.add('hbm-hid'); });
+    if (!hb.querySelector('.hbm-more')) {
+      var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'ui-hbtn hbm-more'; mb.title = 'المزيد';
+      mb.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" style="vertical-align:-4px"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
+      mb.onclick = hbMenu;
+      var home = hb.querySelector('#homeBtn'); hb.insertBefore(mb, home || null);
+    }
+  }
+  function hbMenu() {
+    var hb = document.querySelector('header .hb'); if (!hb) return;
+    var o = document.createElement('div'); o.className = 'hbm-sheet';
+    var bx = document.createElement('div'); bx.className = 'bx'; o.appendChild(bx);
+    HBM.forEach(function (m) {
+      var src = hb.querySelector(m[0]); if (!src) return;
+      var it = document.createElement('button'); it.type = 'button';
+      var svg = src.querySelector('svg'); it.innerHTML = (svg ? svg.outerHTML : '<span class="ic">' + (src.textContent || '').trim().slice(0, 2) + '</span>') + '<span>' + m[1] + '</span>';
+      it.onclick = function () { o.remove(); src.click(); };
+      bx.appendChild(it);
+    });
+    o.onclick = function (e) { if (e.target === o) o.remove(); };
+    document.body.appendChild(o);
+  }
+  setInterval(hbTidy, 800); setTimeout(hbTidy, 300);
   function cBadge() { var n = CM.items.filter(cUnread).length, s = document.querySelector('.cm-n'); if (s) { s.textContent = n > 99 ? '99+' : n; s.style.display = n ? 'inline-block' : 'none'; } }
   /* ---------- مركز التواصل ---------- */
   var CTABS = [['msg', '💬 الرسائل'], ['task', '📋 المهام'], ['note', '📝 الملاحظات'], ['board', '📌 اللوحة'], ['shift', '🔁 الورديات']];
