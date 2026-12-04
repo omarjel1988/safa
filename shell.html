@@ -183,7 +183,7 @@ html.ui-dark .idd{background:#16202B;color:#E6EDF3;border-color:#2A3644}html.ui-
 
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.47';
+window.APP_VER = '3.48';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1605,7 +1605,8 @@ function renderInv() {
     '<div class="invnav noprint" id="invnav"></div>' +
     '<div class="card"><h2>فاتورة شراء رقم ' + esc(v.inv) + '</h2><div class="stats">' + info.map(function (x) { return '<div class="st"><small>' + x[0] + '</small><b style="font-size:15.5px">' + x[1] + '</b></div>'; }).join('') + '</div>' +
     tbl(['#', 'كود الصنف', 'الصنف'].concat(hb ? ['السعر الأساسي' + cu, 'السعر بعد الخصم' + cu] : ['السعر' + cu], ['الكمية', 'الإجمالي' + cu]), v.lines.map(function (l, i) {
-      return '<tr>' + td(i + 1) + td(esc(l.code)) + td(esc(l.item), 'l') + (hb ? td(l.base ? pf(l.base / k) : '') : '') + td(hb ? pf(l.price / k) : fmt(l.price / k)) + td(esc(l.qty)) + td(money(l.total / k, v.cur)) + '</tr>';
+      var ic = can('items', 'v'); /* 3.48: الضغط على الصنف يفتح بطاقته */
+      return '<tr' + (ic ? ' style="cursor:pointer" title="بطاقة الصنف" data-c="' + esc(l.code || '') + '" data-n="' + esc(l.item || '') + '" onclick="itemCard(this.dataset.c,this.dataset.n)"' : '') + '>' + td(i + 1) + td(esc(l.code)) + td((ic ? thumb(l.code, l.item, 's') : '') + esc(l.item) + (ic ? ' <span style="color:var(--blu,#2E6DA4);font-size:12px">📊</span>' : ''), 'l') + (hb ? td(l.base ? pf(l.base / k) : '') : '') + td(hb ? pf(l.price / k) : fmt(l.price / k)) + td(esc(l.qty)) + td(money(l.total / k, v.cur)) + '</tr>';
     }), '<tr class="tot"><td colspan="' + cs + '">الإجمالي' + cu + '</td>' + td(money(v.total / k, v.cur)) + '</tr>' + (v.cur ? '<tr class="tot"><td colspan="' + cs + '">الإجمالي بـ ' + esc(v.base) + '</td>' + td(money(v.total)) + '</tr>' : '')) +
     (hb ? '<div class="note">السعر الأساسي هو سعر الصنف قبل خصم المورد، والسعر بعد الخصم هو المحسوب في الإجمالي والرصيد.</div>' : '') +
     '<div class="note">' + (v.pay === 'نقدي' ? 'مسجّلة في حساب المورد (وارد وصادر) وفي اليومية كمدفوعات.' : v.pay ? 'مسجّلة في حساب المورد كـ وارد (آجل).' : 'فاتورة غير مربوطة بحساب المورد. عدّلها واختر نوع الدفع لربطها.') + '</div></div>' +
