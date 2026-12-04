@@ -9,7 +9,10 @@ let fail = 0; const bad = m => { fail++; console.log('❌ ' + m); }, ok = m => c
 
 /* 1) تحليل كل السكربتات + عدم تكرار تعريف الدوال */
 for (const f of ['shell.html', 'ghadaq/shell.html']) {
-  const h = fs.readFileSync(path.join(REPO, f), 'utf8'); const re = /<script>([\s\S]*?)<\/script>/g; let m, i = 0;
+  /* 3.55: تجميع ملفات js/ كما يفعل loader.js */
+  const d = path.dirname(path.join(REPO, f));
+  const h = fs.readFileSync(path.join(REPO, f), 'utf8').replace(/<script data-src="([^"]+)"><\/script>/g, (_, l) => '<script>\n' + l.split(' ').map(n => fs.readFileSync(path.join(d, n), 'utf8')).join('') + '</script>');
+  const re = /<script>([\s\S]*?)<\/script>/g; let m, i = 0;
   while ((m = re.exec(h))) {
     const sf = ts.createSourceFile('x.js', m[1], ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
     if (sf.parseDiagnostics.length) bad(`${f} سكربت ${i}: خطأ صياغة ${sf.parseDiagnostics[0].messageText}`);
