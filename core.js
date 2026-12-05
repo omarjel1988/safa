@@ -37,7 +37,7 @@
      وإلا { fb:1 } أو أي فشل ← جوجل كالمعتاد (وعند خطأ شبكة يُتجاوز 10 دقائق) */
   var CFB = 'https://safa.omarjel-1988.workers.dev', CFBAD = 0;
   var DEVID = (function () { try { var k = 'rt_dev_' + APP.id, v = localStorage.getItem(k); if (!v) { v = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, v); } return v; } catch (e) { return ''; } })();
-  var CFR = { webSearchPurchases: 1, webPLog: 1, webJHints: 1, webListSuppliers: 1, webGetSettings: 1, webCashExpected: 1, webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1, webSaleList: 1, webSalesReport: 1, webSalesToday: 1, webInsights: 1, webItemCard: 1 };
+  var CFR = { webCashList: 1, webSearchPurchases: 1, webPLog: 1, webJHints: 1, webListSuppliers: 1, webGetSettings: 1, webCashExpected: 1, webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1, webSaleList: 1, webSalesReport: 1, webSalesToday: 1, webInsights: 1, webItemCard: 1 };
   var CFG = { bootstrap: 1, account: 1, statement: 1, search: 1, monthly: 1, yearly: 1, charts: 1, prices: 1, priceIdx: 1, receipts: 1, match: 1, allSettings: 1, log: 1 };
   function cfTry(path, body) {
     var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
@@ -53,7 +53,7 @@
     }
     return gpost(body);
   }
-  var CFWQ = APP.mode === 'ghadaq' ? { add: 1, update: 1, remove: 1 } : { webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1, webInvReplace: 1, webInvDelete: 1, webJDelete: 1, webJUpdate: 1, webSaleDelete: 1, webSupDeleteEntry: 1, webItemSaleSet: 1, webItemListPrice: 1, webSupSaveSupplier: 1, webAddSupplier: 1, webSupDeleteSupplier: 1, webSaveSettings: 1, webSetRate: 1, webSalesSet: 1, webItemRename: 1, webItemMerge: 1, webItemsImport: 1 };
+  var CFWQ = APP.mode === 'ghadaq' ? { add: 1, update: 1, remove: 1 } : { webCashClose: 1, webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1, webInvReplace: 1, webInvDelete: 1, webJDelete: 1, webJUpdate: 1, webSaleDelete: 1, webSupDeleteEntry: 1, webItemSaleSet: 1, webItemListPrice: 1, webSupSaveSupplier: 1, webAddSupplier: 1, webSupDeleteSupplier: 1, webSaveSettings: 1, webSetRate: 1, webSalesSet: 1, webItemRename: 1, webItemMerge: 1, webItemsImport: 1 };
   /* الرد المؤقت: نفس رد «دون اتصال» لكن بلا علامة الانقطاع */
   function cfLive(r) {
     var fix = function (o) { if (o && typeof o === 'object') { o.offline = false; o.queued = true; if (o.msg && /📴/.test(o.msg)) o.msg = '✓ تم الحفظ'; } return o; };
