@@ -1181,3 +1181,22 @@
   setTimeout(function () { commLoad(true); }, 2000);
   W.RT = { notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, asm: asmShell, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
+/* 3.58: النوافذ المنبثقة فوق الكيبورد — نقيس الجزء الظاهر من الشاشة (visualViewport) ونرفع أسفل النافذة بقدر الكيبورد،
+   ونصغّر أقصى ارتفاعها، ونُظهر الحقل المركَّز في الوسط. يخص النوافذ فقط (لا الشريط السفلي ولا الصفحة). */
+(function () {
+  var W = window, vv = W.visualViewport, R = document.documentElement; if (!vv) return;
+  var st = document.createElement('style');
+  st.textContent = '.dpop,.ui-sheet,#ov{bottom:var(--kb,0px)!important;transition:bottom .15s}' +
+    '.kbo .dpop .dbox,.kbo .ui-sheet>*,.kbo #ov>*{max-height:calc(100% - 8px)!important}';
+  (document.head || R).appendChild(st);
+  function f() {
+    var kb = Math.round(W.innerHeight - vv.height - vv.offsetTop); kb = kb > 80 ? kb : 0;
+    R.style.setProperty('--kb', kb + 'px'); R.classList.toggle('kbo', kb > 0);
+  }
+  vv.addEventListener('resize', f); vv.addEventListener('scroll', f);
+  document.addEventListener('focusin', function (e) {
+    var t = e.target; if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !t.closest('.dpop,.ui-sheet,#ov')) return;
+    setTimeout(function () { f(); try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }, 350);
+  }, true);
+  document.addEventListener('focusout', function () { setTimeout(f, 400); }, true);
+})();
