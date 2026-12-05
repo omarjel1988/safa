@@ -24,22 +24,17 @@ function forceRate(wrap, inp, sel, ac, note) {
 }
 
 /* فاتورة الشراء: مورد بحساب دولاري */
-vInv = (function (orig) {
-  return function () {
-    orig();
+function invAccInit() {
     var E = INVEDIT && INVEDIT.data;
     $('#ipaynote').insertAdjacentHTML('afterend', '<div class="note" id="iacc"></div>');
     var upd = function () { forceRate($('#iratew'), $('#irate'), $('#icur'), acurOf($('#isup').value), $('#iacc')); calcInv(); };
     $('#isup').addEventListener('input', upd); $('#isup').addEventListener('change', upd); $('#icur').addEventListener('change', upd);
     upd();
     if (E && !E.cur && E.arate) $('#irate').value = rateShow(E.arate);
-  };
-})(vInv);
+}
 
 /* اليومية: دفعة لمورد بحساب دولاري */
-vJEntry = (function (orig) {
-  return function () {
-    orig();
+function jAccInit() {
     /* اليومية بالليرة السورية: العملة الافتراضية لإدخال القيد ل.س (يمكن تغييرها لقيد بالدولار) */
     var jc = $('#jcur');
     if (jc && jc.value === B.set.base && $$('option', jc).some(function (o) { return o.value === 'ل.س'; })) { jc.value = 'ل.س'; jc.dispatchEvent(new Event('change')); }
@@ -51,19 +46,13 @@ vJEntry = (function (orig) {
     };
     $('#jlines').addEventListener('input', upd); $('#jlines').addEventListener('change', upd); $('#jcur').addEventListener('change', upd);
     upd();
-  };
-})(vJEntry);
-saveJ = (function (orig) {
-  return function () {
+}
+function jRememberRate() {
     var c = $('#jcur').value, ac = '';
     $$('.sp', $('#jlines')).forEach(function (i) { if (!ac) ac = acurOf(i.value); });
     rememberRate(c !== B.set.base ? c : ac, $('#jrate').value);
-    orig();
-  };
-})(saveJ);
-editJ = (function (orig) {
-  return function (row) {
-    orig(row);
+}
+function jEditAcc(row) {
     var x = JR[row], sp = $('#esp');
     if (!sp || !$('#jedit')) return;
     $('#erate').closest('.f').insertAdjacentHTML('afterend', '<div class="f wide note" id="eacc" style="margin:0"></div>');
@@ -71,13 +60,10 @@ editJ = (function (orig) {
     sp.addEventListener('input', upd); sp.addEventListener('change', upd); $('#ecur').addEventListener('change', upd);
     if (x && !x.cur && x.rate && acurOf(x.sup)) $('#erate').value = rateShow(x.rate);
     upd();
-  };
-})(editJ);
+}
 
 /* الرئيسية: سعر الصرف اليوم مع تحديث سريع */
-vHome = (function (orig) {
-  return function () {
-    orig();
+function homeRates() {
     var cs = ((B.set && B.set.curs) || []).filter(function (c) { return !(c.rate > 0 && c.rate < 0.01); });
     if (!cs.length) return;
     $('#kpis').insertAdjacentHTML('beforebegin', '<div class="card" style="padding:10px 14px">' + cs.map(function (c, i) {
@@ -87,8 +73,7 @@ vHome = (function (orig) {
         '<form class="row" style="gap:6px" onsubmit="event.preventDefault();setRate(' + i + ')"><input id="rt' + i + '" inputmode="decimal" autocomplete="off" placeholder="السعر الجديد" style="width:150px;min-height:42px"><button class="btn sm" style="min-height:42px">تحديث</button></form></div>';
     }).join('<hr style="border:0;border-top:1px solid var(--bd);margin:8px 0">') +
       '<div class="note">السعر يتحدث تلقائيًا كلما أدخلت عملية بسعر جديد، ويظهر افتراضيًا في الإدخال التالي.</div></div>');
-  };
-})(vHome);
+}
 function setRate(i) {
   var c = B.set.curs[i], v = en($('#rt' + i).value);
   if (!(num(v) > 0)) { toast('أدخل سعرًا صحيحًا', 'err'); return; }
@@ -172,7 +157,6 @@ function dayPop(date) {
     $('#dbd').innerHTML = h;
   }).catch(function (e) { if ($('#dbd')) $('#dbd').innerHTML = '<div class="muted">' + esc(errMsg(e)) + '</div>'; });
 }
-refreshJ = (function (orig) { return function () { if (CUR === 'daily') vDaily(); else orig(); }; })(refreshJ);
 
 /* قائمة الموردين: نفس تصميم خانة المورد في قيود الموردين */
 function supOpts(v, none) {
@@ -209,17 +193,16 @@ function qSave() {
 /* إذا انتقلت لقسم آخر قبل وصول الرد، لا يُكتب الرد القديم فوق القسم الجديد */
 var QGEN = 0, QPF = false;
 var QDROP = { webDaily: 1, webInvList: 1, webSearchPurchases: 1, webPLog: 1, webListItems: 1, webPriceCompare: 1, webSearchJournal: 1, webJLog: 1, webReport: 1, webGetSettings: 1, webGlobalSearch: 1, webJDay: 1 };
-go = (function (orig) { return function () { QGEN++; return orig.apply(null, arguments); }; })(go);
-call = (function (orig) {
-  return function (fn) {
+/* 3.61: طبقة الذاكرة المؤقتة هي call؛ الطلب الفعلي callNet (home.js) */
+function call(fn) {
     var a = Array.prototype.slice.call(arguments, 1);
     if (!QREAD[fn]) {
       if (!QQUIET[fn]) qClear();
-      return orig.apply(null, arguments);
+      return callNet.apply(null, arguments);
     }
     var k = fn + '|' + JSON.stringify(a), c = QC[k], view = CUR, now = Date.now();
     var fetch = function () {
-      var p = orig.apply(null, [fn].concat(a)).then(function (r) {
+      var p = callNet.apply(null, [fn].concat(a)).then(function (r) {
         var old = QC[k], same = old && old.j === JSON.stringify(r);
         QC[k] = { v: r, j: JSON.stringify(r), t: Date.now() }; if (QPERS[fn]) qSave();
         return { r: r, changed: old && !same };
@@ -241,9 +224,7 @@ call = (function (orig) {
     if (c && c.p) { var g2 = QGEN, d2 = QDROP[fn] && !QPF; return c.p.then(function (x) { return d2 && g2 !== QGEN ? new Promise(function () {}) : JSON.parse(JSON.stringify(x.r)); }); }
     var g = QGEN, drop = QDROP[fn] && !QPF;
     return fetch().then(function (x) { QC[k] && (QC[k].p = null); return drop && g !== QGEN ? new Promise(function () {}) : x.r; });
-  };
-})(call);
-refreshView = (function (orig) { return function () { qClear(); orig(); }; })(refreshView);
+}
 /* تحميل مسبق هادئ لأكثر الصفحات استخدامًا، واحدة تلو الأخرى */
 function loadDay() {
   var dt = $('#jdate'); if (!dt) return;
@@ -595,16 +576,13 @@ function aiFill(r, st) {
   if (notes.length) h += '<br>' + notes.join('<br>');
   st.innerHTML = h;
 }
-vInv = (function (orig) {
-  return function () {
-    orig();
+function invAiCard() {
     if (INVEDIT && INVEDIT.data) return;
     $('#view').insertAdjacentHTML('afterbegin', '<div class="card" style="border:2px dashed var(--p2);background:#F4F8FC"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">' +
       '<div><b>📄 قراءة فاتورة المورد تلقائيًا</b><div class="note" style="margin:2px 0 0">اختر ملف PDF أو صورة للفاتورة، وتُعبّأ الأصناف والأسعار والكميات تلقائيًا.</div></div>' +
       '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" type="button" onclick="aiPick()">اختيار ملف الفاتورة</button><button class="btn sec" type="button" onclick="stOpen()">📥 استيراد كشف حساب مورد</button></div></div>' +
       '<input type="file" id="aifile" accept="application/pdf,image/*" style="display:none" onchange="aiRead(this.files[0])"><div class="note" id="aist" style="margin-top:8px"></div></div>');
-  };
-})(vInv);
+}
 
 /* لوحة أرقام لكل خانات المبالغ والأرقام (وفي الآيباد: لوحة أرقام خاصة داخل التطبيق) */
 (function () {
@@ -754,7 +732,6 @@ function pfPdf(btn) {
     if (!r.ok) toast(r.msg, 'err');
   }).catch(function (e) { busy(btn, false); $('#pdfo').innerHTML = ''; toast(errMsg(e), 'err'); });
 }
-refreshP = (function (orig) { return function () { if (CUR === 'psearch') reboot(function () { doPFind(POFFX); }); else orig(); }; })(refreshP);
 /* التحميل المسبق: الصفحة الموحّدة بدل القديمتين */
 function qPrefetch() {
   var list = [['webDaily'], ['webInvList', { q: '', from: '', to: '' }], ['webListItems'], ['webJLog', { q: '', from: '', to: '', type: 'الكل', off: 0 }],
@@ -818,21 +795,12 @@ function dashCharts() {
     '<div class="note" style="margin-top:6px">المجموع: المشتريات ' + money(sum(rows, 'p')) + ' · المقبوضات ' + fmtL(sum(rows, 'linn')) + ' · المدفوعات ' + fmtL(sum(rows, 'lout')) +
     ' · <b class="' + (sum(rows, 'linn') - sum(rows, 'lout') < 0 ? 'neg' : '') + '">صافي النقد ' + fmtL(sum(rows, 'linn') - sum(rows, 'lout')) + '</b></div>';
 }
-renderDash = (function (orig) {
-  return function () {
-    orig();
+function dashShortcuts() {
     var d = DASH, box = document.getElementById('dash2'); if (!box || !d) return;
     /* 3.7: الرسوم انتقلت لتقارير الأقسام؛ الرئيسية فيها اختصارات التقارير + أعلى الموردين رصيدًا */
     var cards = box.querySelectorAll('.card'), tsup = cards[1] ? cards[1].outerHTML : '';
     box.innerHTML = repShortcuts(d) + (tsup ? '<div style="margin-top:16px">' + tsup + '</div>' : '');
-    return;
-    var first, h = '';
-    if (d.cashEnd && d.cashEnd.length) h += '<div class="card" style="margin-top:16px"><div class="chd"><h2>رصيد صندوق اليومية آخر كل شهر</h2><b class="' + ((d.lcash != null ? d.lcash : d.cash) < 0 ? 'neg' : '') + '">الآن: ' + jm(d.lcash, d.cash) + '</b></div>' +
-      lineSvg(d.cashEnd.map(function (m) { return MN[+m.k.slice(5) - 1]; }), d.cashEnd.map(function (m) { return m.lv != null ? m.lv : m.v; }), '#00695C', d.cashEnd[0].lv != null ? lsy : null) + '</div>';
-    if (d.supShare && d.supShare.length) h += '<div class="card" style="margin-top:16px"><h2>توزيع المشتريات على الموردين — ' + d.year + '</h2>' + donutSvg(d.supShare) + '</div>';
-    if (h && first) first.insertAdjacentHTML('afterend', h);
-  };
-})(renderDash);
+}
 
 
 /* ======================= التقارير داخل الأقسام (3.7) =======================

@@ -1,5 +1,5 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.60';
+window.APP_VER = '3.61';
 /* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
 /* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
 window.onDom = (function () {
@@ -76,6 +76,7 @@ function busy(btn, on) { if (btn) { btn.disabled = on; } }
 
 /* ---------- التنقل ---------- */
 function refreshView() {
+  qClear();
   if (VIEW_SEC[CUR] === 's' || CUR === 'sup') { SUP.reload(); return; }
   reboot(function () { go(CUR); toast('تم تحديث البيانات', 'ok'); }).catch(function (e) { toast(errMsg(e), 'err'); });
 }
@@ -141,13 +142,13 @@ function srcName(x) { return esc(x || ''); }
 /* ---------- تعديل / حذف سطر فاتورة شراء ---------- */
 var PR = {}, POFFX = 0;
 function regPRows(rows) { PR = {}; rows.forEach(function (r) { PR[r.row] = r; }); }
-function refreshP() { reboot(function () { if (CUR === 'psearch') doPSearch(POFFX); else if (CUR === 'plog') doPLog(POFFX); }); }
+function refreshP() { reboot(function () { if (CUR === 'psearch') doPFind(POFFX); else if (CUR === 'plog') doPLog(POFFX); }); }
 
 /* ---------- تعديل / حذف حركة يومية ---------- */
 var JR = {}, JOFF = 0;
 function regRows(rows) { JR = {}; rows.forEach(function (r) { JR[r.row] = r; }); }
 function refreshJ() {
-  if (CUR === 'jsearch') doJSearch(JOFF); else if (CUR === 'jlog') doJLog(JOFF);
+  if (CUR === 'daily') vDaily(); else if (CUR === 'jsearch') doJSearch(JOFF); else if (CUR === 'jlog') doJLog(JOFF);
 }
 
 /* ---------- بحث المشتريات (نفس أعمدة صفحة البحث) ---------- */

@@ -987,6 +987,7 @@ function navBack() {
   return false;
 }
 function go(v) {
+  QGEN++; /* إلغاء ردود القسم السابق (tools.js) */
   if (!canTab(v)) { var fs = firstTab(VIEW_SEC[v] || ''); toast('ليس لديك صلاحية لهذه الصفحة', 'err'); v = fs || 'home'; }
   var prevSec = VIEW_SEC[CUR] || '';
   if (v === 'home') NAVH = [];

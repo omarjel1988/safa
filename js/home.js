@@ -82,7 +82,8 @@ function loadBar(d) {
   el.style.display = LOADN ? 'block' : 'none';
   if (window.RT && RT.spin) RT.spin(d);
 }
-function call(fn) {
+/* الطلب الفعلي للخادم؛ call (tools.js) = الذاكرة المؤقتة فوقه */
+function callNet(fn) {
   var a = Array.prototype.slice.call(arguments, 1);
   loadBar(1);
   return new Promise(function (res, rej) {
@@ -166,6 +167,7 @@ function vHome() {
   if (DASH) renderDash();
   call('webDash').then(dashGot).catch(function () { var k = $('#kpis'); if (k && CUR === 'home' && !DASH) k.innerHTML = ''; });
   try { if (window.RT && RT.homeComm) RT.homeComm($('#view')); } catch (e) { /* 3.50 */ }
+  homeRates(); /* سعر الصرف اليوم (tools.js) */
 }
 /* قيود الموردين ← ملخص الأرصدة: بطاقات الموردين مع بحث وترتيب (الضغط على البطاقة يفتح كشف المورد) */
 function supCards() {
@@ -284,6 +286,7 @@ function renderDash() {
     '<div class="card"><h2>أكثر الأصناف شراءً هذا العام</h2>' + (d.topItems.length ? '<ul class="lst">' + d.topItems.map(function (it, i) {
       return '<li onclick="PQ=DASH.topItems[' + i + '].item;go(\'pprice\')"><span>' + esc(it.item) + ' <small style="color:var(--mut)">× ' + esc(String(+it.qty.toFixed(2))) + '</small></span><b>' + money(it.total) + '</b></li>';
     }).join('') + '</ul>' : '<div class="muted">لا توجد مشتريات هذا العام</div>') + '</div></div>';
+  dashShortcuts(); /* اختصارات التقارير (tools.js) */
 }
 
 /* ---------- البحث الشامل ---------- */
@@ -538,6 +541,7 @@ function backupNow() {
 /* ---------- 3.59 ما الجديد: ملخص التعديلات يظهر مرة بعد كل تحديث (عند الدخول)، وفي الإعدادات ←  «ما الجديد» ----------
    مع كل إصدار ظاهر أضف عنصرًا في أول CHANGES (الأحدث أولًا). */
 var CHANGES = [
+  { v: '3.61', d: '2026-12-05', t: 'تحسينات داخلية', i: ['ترتيب كود الشراء واليومية والرئيسية والاتصال بالخادم في مكانه الأصلي — بلا تغيير في الاستخدام'] },
   { v: '3.60', d: '2026-12-05', t: 'تحسينات داخلية', i: ['التطبيق صار أخف على البطارية: أُلغيت فحوص كانت تعمل باستمرار في الخلفية', 'أزرار الشريط العلوي تُرتَّب مرة واحدة بلا ارتعاش'] },
   { v: '3.59', d: '2026-12-05', t: 'ما الجديد', i: ['بعد كل تحديث يظهر هذا الملخص مرة واحدة عند الدخول، برقم الإصدار وقائمة التعديلات', 'تجده دائمًا في الإعدادات ← «ما الجديد»'] },
   { v: '3.58', d: '2026-12-05', t: 'النوافذ والكيبورد', i: ['النوافذ المنبثقة ترتفع فوق الكيبورد فتبقى أزرار الحفظ ظاهرة', 'الحقل الذي تكتب فيه يظهر في وسط النافذة'] },

@@ -36,6 +36,8 @@ function vInv() {
   }
   else addInvLine();
   calcInv();
+  invAccInit(); /* مورد بحساب دولاري (tools.js) */
+  invAiCard(); /* قراءة فاتورة المورد (tools.js) */
 }
 function payNote() {
   var cash = $('#ipay').value === 'نقدي';
@@ -562,6 +564,7 @@ function vJEntry() {
   if (canMoney() && can('jour', 'a')) { var st0 = $('#view .stats'); if (st0) st0.insertAdjacentHTML('afterend', '<button class="btn sec" style="width:100%;margin:0 0 12px" onclick="cashPop()">🔒 إغلاق الصندوق — مطابقة النقد الموجود</button>'); }
   addJLine();
   loadDay();
+  jAccInit(); /* دفعة لمورد بحساب دولاري (tools.js) */
 }
 function addJLine() {
   var L = B.labels, d = document.createElement('div');
@@ -693,6 +696,7 @@ function calcJ() {
   $('#jtot').innerHTML = esc(L.inn) + ': <b style="display:inline">' + F(i) + '</b> · ' + esc(L.out) + ': <b style="display:inline">' + F(o) + '</b> · ' + esc(L.due) + ': <b style="display:inline">' + F(a) + '</b>';
 }
 function saveJ() {
+  jRememberRate(); /* tools.js */
   var b = $('#jsave'), withSup = false;
   var p = { date: $('#jdate').value, cur: $('#jcur').value, rate: $('#jrate').value, lines: $$('.line').map(function (d) {
     var due = $('.d', d).value.trim(), sp = $('.sp', d).value.trim();
@@ -775,6 +779,7 @@ function editJ(row) {
       after(r, '');
     }).catch(function (e) { busy(b, false); toast(errMsg(e), 'err'); });
   };
+  jEditAcc(row); /* tools.js */
 }
 function doJSearch(off) {
   var L = B.labels, p = jParams(); p.off = off || 0; JOFF = p.off;
