@@ -1,5 +1,5 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.82';
+window.APP_VER = '3.83';
 /* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
 /* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
 window.onDom = (function () {
@@ -429,12 +429,12 @@ function itemEditPop(name) {
 function itemDelete(b) {
   var x = IED; if (!x) return;
   if (x.n) { toast('لا يمكن حذف «' + x.name + '» لأن له ' + x.n + ' فاتورة شراء. إن كان مكررًا استخدم «دمج صنفين متكررين».', 'err'); return; }
-  if (!confirm('حذف الصنف «' + x.name + '» نهائيًا؟')) return;
+  if (!confirm('حذف الصنف «' + x.name + '» نهائيًا؟\nيُحذف معه جرده إن وُجد.')) return;
   busy(b, true);
   call('webItemDelete', { c: x.code, n: x.name }).then(function (r) {
     if (r && r.ok === false) { busy(b, false); toast(r.msg, 'err'); return; }
     if (window.IMG && IMG.del) { try { IMG.del(x.code, x.name).then(null, function () {}); } catch (e) { /* */ } }
-    var p = $('#iepop'); if (p) p.remove(); toast('✓ حُذف الصنف «' + x.name + '»', 'ok');
+    var p = $('#iepop'); if (p) p.remove(); toast('✓ حُذف الصنف «' + x.name + '»' + (r && r.cn ? ' مع ' + r.cn + ' جرد' : ''), 'ok');
     RT.kdel && RT.kdel('pos_sb'); SB = null; reboot(function () { if (CUR === 'items') vItems(); });
   }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
