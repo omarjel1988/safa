@@ -725,12 +725,16 @@ function doPFind(off) {
   }).catch(function (e) { if ($('#pf-res')) $('#pf-res').innerHTML = ''; toast(errMsg(e), 'err'); });
 }
 function pfPdf(btn) {
-  busy(btn, true); $('#pdfo').innerHTML = '<span class="muted">جارٍ إنشاء الملف…</span>';
-  call('webPFindPdf', PF).then(function (r) {
-    busy(btn, false);
-    $('#pdfo').innerHTML = r.ok ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">فتح التقرير PDF ومشاركته ←</a>' : '';
-    if (!r.ok) toast(r.msg, 'err');
-  }).catch(function (e) { busy(btn, false); $('#pdfo').innerHTML = ''; toast(errMsg(e), 'err'); });
+  /* 3.69: يُنشأ في الجهاز من كل النتائج (كان webPFindPdf في جوجل) */
+  pdfRun(btn, $('#pdfo'), function () {
+    return pdfAll('webPFind', function (off) { return Object.assign({}, PF, { off: off }); }).then(function (a) {
+      var f = [PF.q && 'بحث: ' + PF.q, PF.sup && 'المورد: ' + PF.sup, (PF.from || PF.to) && 'الفترة: ' + (PF.from || '…') + ' ← ' + (PF.to || '…')].filter(Boolean).join(' · ');
+      return { title: 'تقرير المشتريات', sub: f || 'كل المشتريات', info: [['عدد الأسطر', String(a.last.count)], ['الفواتير', String(a.last.invs || '')], ['الموردون', String(a.last.sups || '')]],
+        head: ['التاريخ', 'المورد', 'الفاتورة', 'الصنف', 'الكمية', 'السعر', 'الإجمالي'], numCols: [4, 5, 6],
+        rows: a.rows.map(function (r) { return [r.date, r.sup, r.inv, r.item, r.qty, fmt(r.price), fmt(r.total)]; }),
+        foot: ['الإجمالي', '', '', '', '', '', money(a.last.total)], name: 'تقرير المشتريات' };
+    });
+  });
 }
 /* التحميل المسبق: الصفحة الموحّدة بدل القديمتين */
 function qPrefetch() {
@@ -901,3 +905,99 @@ function bootApp() {
   });
 }
 bootApp();
+/* ---------- 3.69 ملفات PDF في الجهاز نفسه (كانت تُنشأ في جوجل ثم تُرفع إلى Drive) ----------
+   pdfMake(o): o = { title, sub, info: [[عنوان, قيمة]…], head: [], rows: [[]…], foot: [], numCols: [أرقام الأعمدة الرقمية], name }
+   يُرسم التقرير على لوحة (canvas) صفحةً صفحة A4 — النص العربي يُشكَّل كما في الشاشة، الصف لا ينقسم، ورأس الجدول يتكرر —
+   ثم تُجمع الصفحات في ملف PDF بكاتب بسيط هنا (صور JPEG)، فلا مكتبات خارجية ويعمل دون اتصال. */
+function pdfMake(o) {
+  return Promise.resolve(document.fonts && document.fonts.ready).catch(function () { }).then(function () {
+    var PW = 794, PH = 1123, S = 1.6, M = 34, FF = 'Cairo, Tahoma, "Segoe UI", Arial, sans-serif', pages = [];
+    var cv, cx, y;
+    var num = function (i) { return (o.numCols || []).indexOf(i) > -1; };
+    function font(sz, w) { cx.font = (w || 400) + ' ' + sz + 'px ' + FF; }
+    function newPage() {
+      cv = document.createElement('canvas'); cv.width = PW * S; cv.height = PH * S; cx = cv.getContext('2d'); cx.scale(S, S);
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, PW, PH); cx.direction = 'rtl'; cx.textBaseline = 'middle'; pages.push(cv); y = M;
+    }
+    function txt(s, x, yy, al, col, ltr) { cx.fillStyle = col || '#17212B'; cx.textAlign = al; cx.direction = ltr ? 'ltr' : 'rtl'; cx.fillText(s, x, yy); }
+    /* عرض الأعمدة: حسب أطول نص (حد أقصى) ثم تُوزَّع على عرض الصفحة */
+    var W0 = PW - 2 * M, all = [o.head].concat(o.rows).concat(o.foot ? [o.foot] : []);
+    newPage(); font(12);
+    var want = o.head.map(function (_, c) { var m = 0; all.forEach(function (r) { var v = String(r[c] == null ? '' : r[c]); m = Math.max(m, cx.measureText(v).width); }); return Math.min(Math.max(m + 12, 34), num(c) ? 130 : 300); });
+    var sw = want.reduce(function (a, b) { return a + b; }, 0), cw = want.map(function (w) { return w * W0 / sw; });
+    function lines(s, w) {
+      s = String(s == null ? '' : s); if (cx.measureText(s).width <= w) return [s];
+      var out = [], cur = ''; s.split(/\s+/).forEach(function (wd) { var t = cur ? cur + ' ' + wd : wd; if (cx.measureText(t).width <= w || !cur) cur = t; else { out.push(cur); cur = wd; } }); if (cur) out.push(cur);
+      if (out.length > 3) { out = out.slice(0, 3); out[2] += '…'; } return out;
+    }
+    function row(r, kind) {
+      font(12, kind ? 700 : 400);
+      var L = r.map(function (v, c) { return num(c) ? [String(v == null ? '' : v)] : lines(v, cw[c] - 10); }), n = Math.max.apply(null, L.map(function (l) { return l.length; })), hh = n * 16 + 10;
+      if (y + hh > PH - 40) { newPage(); font(11, 700); txt(o.title + ' (تابع)', PW - M, y + 6, 'right', '#5B6B7B'); y += 20; if (kind !== 'head') row(o.head, 'head'); font(12, kind ? 700 : 400); }
+      cx.fillStyle = kind === 'head' ? '#1F4E79' : kind === 'foot' ? '#E8EEF4' : (row.k++ % 2 ? '#F6F8FA' : '#fff'); cx.fillRect(M, y, W0, hh);
+      if (kind === 'foot') { cx.fillStyle = '#1F4E79'; cx.fillRect(M, y, W0, 2); }
+      var x = PW - M;
+      L.forEach(function (l, c) {
+        l.forEach(function (s, k) { var yy = y + 5 + k * 16 + 8; if (num(c)) txt(s, x - cw[c] + 5, yy, 'left', kind === 'head' ? '#fff' : null, true); else txt(s, x - 5, yy, 'right', kind === 'head' ? '#fff' : null); });
+        x -= cw[c];
+      });
+      if (!kind) { cx.fillStyle = '#E1E7ED'; cx.fillRect(M, y + hh - 1, W0, 1); }
+      y += hh;
+    }
+    row.k = 0;
+    /* الرأس */
+    var now = new Date(), stamp = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2) + ' ' + ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    font(22, 800); txt(o.title, PW - M, y + 14, 'right'); font(12); txt('مكتبة الصفاء', M, y + 8, 'left', '#5B6B7B'); txt(stamp, M, y + 26, 'left', '#5B6B7B', true); y += 34;
+    if (o.sub) { font(13); txt(o.sub, PW - M, y + 8, 'right', '#43525F'); y += 22; }
+    cx.fillStyle = '#1F4E79'; cx.fillRect(M, y, W0, 3); y += 12;
+    if (o.info && o.info.length) {
+      font(13); var x = PW - M;
+      o.info.forEach(function (p) { var s = p[0] + ': ' + p[1], w = cx.measureText(s).width + 22; if (x - w < M) { x = PW - M; y += 22; } txt(s, x, y + 8, 'right'); x -= w; }); y += 28;
+    }
+    row(o.head, 'head'); o.rows.forEach(function (r) { row(r); }); if (o.foot) row(o.foot, 'foot');
+    pages.forEach(function (p, i) { var c = p.getContext('2d'); c.setTransform(S, 0, 0, S, 0, 0); c.font = '400 11px ' + FF; c.fillStyle = '#8796A5'; c.textBaseline = 'middle'; c.direction = 'rtl'; c.textAlign = 'right'; c.fillText(o.title, PW - M, PH - 20); c.textAlign = 'left'; c.direction = 'ltr'; c.fillText((i + 1) + ' / ' + pages.length, M, PH - 20); });
+    return pdfJpegs(pages.map(function (p) { return p.toDataURL('image/jpeg', 0.9); }), pages[0].width, pages[0].height);
+  });
+}
+/* كاتب PDF بسيط: صفحة A4 لكل صورة JPEG */
+function pdfJpegs(urls, iw, ih) {
+  var enc = new TextEncoder(), parts = [], len = 0, offs = [];
+  function add(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+  function obj(n, body, bin) { offs[n] = len; add(n + ' 0 obj\n' + body); if (bin) { add(bin); add('\nendstream'); } add('\nendobj\n'); }
+  var n = urls.length, kids = [];
+  for (var i = 0; i < n; i++) kids.push((3 + i * 3) + ' 0 R');
+  add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>');
+  urls.forEach(function (u, i) {
+    var b = atob(u.split(',')[1]), img = new Uint8Array(b.length); for (var k = 0; k < b.length; k++) img[k] = b.charCodeAt(k);
+    var p = 3 + i * 3, cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(p, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ' + (p + 1) + ' 0 R >> >> /Contents ' + (p + 2) + ' 0 R >>');
+    obj(p + 1, '<< /Type /XObject /Subtype /Image /Width ' + iw + ' /Height ' + ih + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>\nstream\n', img);
+    obj(p + 2, '<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
+  });
+  var total = 3 + n * 3, xref = len, x = 'xref\n0 ' + total + '\n0000000000 65535 f \n';
+  for (var j = 1; j < total; j++) x += ('0000000000' + offs[j]).slice(-10) + ' 00000 n \n';
+  add(x + 'trailer\n<< /Size ' + total + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+  return new Blob(parts, { type: 'application/pdf' });
+}
+function pdfOut(box, blob, name) {
+  name = String(name || 'تقرير').replace(/[\\/:*?"<>|]+/g, '-') + '.pdf';
+  var url = URL.createObjectURL(blob), file = null;
+  try { file = new File([blob], name, { type: 'application/pdf' }); } catch (e) { file = null; }
+  var canShare = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+  box.innerHTML = '<div class="row" style="gap:8px;margin-top:8px">' + (canShare ? '<button class="btn grn sm" type="button">⤴︎ مشاركة PDF</button>' : '') +
+    '<a class="btn sec sm" href="' + url + '" download="' + esc(name) + '" target="_blank" rel="noopener">فتح / حفظ الملف</a></div>';
+  var b = box.querySelector('button'); if (b) b.onclick = function () { navigator.share({ files: [file], title: name }).catch(function () { }); };
+}
+/* جلب كل الصفحات (100 لكل طلب) لقائمة بنتائج مقسّمة */
+function pdfAll(fn, mk, max) {
+  var out = [];
+  function step(off) { return call(fn, mk(off)).then(function (r) { out = out.concat(r.rows || []); return r.next && out.length < (max || 5000) ? step(off + 100) : { rows: out, last: r }; }); }
+  return step(0);
+}
+function pdfRun(btn, box, job) {
+  busy(btn, true); box.innerHTML = '<div class="note"><span class="spin"></span>جارٍ إنشاء ملف PDF…</div>';
+  return job().then(function (x) { return pdfMake(x).then(function (bl) { busy(btn, false); pdfOut(box, bl, x.name); }); })
+    .catch(function (e) { busy(btn, false); box.innerHTML = ''; toast(errMsg(e), 'err'); });
+}

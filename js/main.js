@@ -1,5 +1,5 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.68';
+window.APP_VER = '3.69';
 /* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
 /* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
 window.onDom = (function () {
@@ -127,12 +127,26 @@ function pager(r, fn) {
     '<button class="btn sec" ' + (r.next ? '' : 'disabled') + ' onclick="' + fn + '(' + (r.off + 100) + ')">التالي</button></div>';
 }
 function runPdf(btn, kind, p) {
-  busy(btn, true); $('#pdfo').innerHTML = '<span class="muted">جارٍ إنشاء الملف…</span>';
-  call('webPdf', kind, p).then(function (r) {
-    busy(btn, false);
-    $('#pdfo').innerHTML = r.ok ? '<a href="' + esc(r.url) + '" target="_blank" rel="noopener">فتح التقرير PDF ومشاركته ←</a>' : '';
-    if (!r.ok) toast(r.msg, 'err');
-  }).catch(function (e) { busy(btn, false); $('#pdfo').innerHTML = ''; toast(errMsg(e), 'err'); });
+  /* 3.69: تُنشأ في الجهاز (كانت webPdf في جوجل تصدّر صفحات الشيت) */
+  p = p || {};
+  if (kind === 'purchases' && !String(p.q || '').trim()) { toast('اكتب كلمة بحث أولًا', 'err'); return; }
+  pdfRun(btn, $('#pdfo'), function () {
+    if (kind === 'purchases') return Promise.resolve().then(function () {
+      var out = []; function step(off) { return call('webSearchPurchases', p.q, off).then(function (r) { out = out.concat(r.rows); return r.next && out.length < 5000 ? step(off + 100) : r; }); }
+      return step(0).then(function (r) { return { title: 'تقرير مشتريات', sub: 'بحث: ' + p.q, info: [['عدد الأسطر', String(r.count)]], head: ['التاريخ', 'المورد', 'الفاتورة', 'الكود', 'الصنف', 'الكمية', 'السعر', 'الإجمالي'], numCols: [5, 6, 7],
+        rows: out.map(function (x) { return [x.date, x.sup, x.inv, x.code, x.item, x.qty, fmt(x.price), fmt(x.total)]; }), foot: ['الإجمالي', '', '', '', '', '', '', money(r.total)], name: 'تقرير مشتريات - ' + p.q }; });
+    });
+    if (kind === 'daily') return call('webDaily').then(function (r) {
+      var L = r.days || [], t = r.totals || {};
+      return { title: 'ملخص اليومية', sub: 'كل الأيام', info: [['رصيد الصندوق', money((r.bal || {}).cash)], ['رصيد الذمم', money((r.bal || {}).due)]], head: ['التاريخ', 'ذمم', 'المدفوعات', 'المقبوضات', 'صافي اليوم', 'رصيد الصندوق'], numCols: [1, 2, 3, 4, 5],
+        rows: L.map(function (d) { return [d.date, fmt(d.due), fmt(d.out), fmt(d.inn), fmt(d.net), fmt(d.cash)]; }), foot: ['المجموع', fmt(t.due), fmt(t.out), fmt(t.inn), fmt(t.net), ''], name: 'ملخص اليومية' };
+    });
+    var out = []; function stepJ(off) { return call('webSearchJournal', Object.assign({}, p, { off: off })).then(function (r) { out = out.concat(r.rows); return r.next && out.length < 5000 ? stepJ(off + 100) : r; }); }
+    return stepJ(0).then(function (r) { var t = r.totals || {};
+      return { title: 'بحث اليومية', sub: [p.q && 'بحث: ' + p.q, (p.from || p.to) && 'الفترة: ' + (p.from || '…') + ' ← ' + (p.to || '…'), p.type && p.type !== 'الكل' && p.type].filter(Boolean).join(' · ') || 'كل الحركات', info: [['عدد الحركات', String(r.count)]],
+        head: ['التاريخ', 'البيان', 'المورد', 'ذمم', 'المدفوعات', 'المقبوضات'], numCols: [3, 4, 5],
+        rows: out.map(function (x) { return [x.date, x.st, x.sup || '', x.due ? fmt(x.due) : '', x.out ? fmt(x.out) : '', x.inn ? fmt(x.inn) : '']; }), foot: ['المجموع', '', '', fmt(t.due), fmt(t.out), fmt(t.inn)], name: 'بحث اليومية' }; });
+  });
 }
 function pdfBox(kind, paramsFn) {
   return '<div class="pdf"><button class="btn sec" onclick="runPdf(this,\'' + kind + '\',' + paramsFn + ')">تصدير PDF</button><div id="pdfo"></div></div>';

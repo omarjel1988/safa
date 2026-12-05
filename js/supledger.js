@@ -111,9 +111,8 @@ var SUP = (function () {
     if (kind === 'print') { window.print(); return; }
     if (kind === 'link') { RT.shareBox(document.getElementById('pdf-' + id), x.pdf.name); return; }
     if (kind === 'pdf') {
-      var box = document.getElementById('pdf-' + id); busy(btn, true); box.innerHTML = '<div class="note"><span class="spin"></span>جارٍ إنشاء ملف PDF…</div>';
-      scall('webSupPdf', x.pdf).then(function (r) { busy(btn, false); box.innerHTML = '<a class="lnk" href="' + esc(r.url) + '" target="_blank" rel="noopener">فتح كشف الحساب PDF ومشاركته ←</a>'; },
-        function (e) { busy(btn, false); box.innerHTML = ''; bad(errMsg(e)); });
+      /* 3.69: يُنشأ في الجهاز من الجدول نفسه (كان webSupPdf في جوجل) */
+      pdfRun(btn, document.getElementById('pdf-' + id), function () { return Promise.resolve({ title: 'كشف حساب — ' + x.pdf.name, sub: 'الفترة: ' + (x.pdf.from || 'من البداية') + ' ← ' + (x.pdf.to || 'اليوم'), head: x.head, rows: x.rows, numCols: [3, 4, 5], name: x.name }); });
       return;
     }
     var txt = [x.head].concat(x.rows).map(function (r) { return r.join('\t'); }).join('\n');

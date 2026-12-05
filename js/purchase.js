@@ -465,11 +465,13 @@ function invNav() {
 function invGo(key) { window.scrollTo(0, 0); showInv(key); }
 function editInv() { INVSIB = null; INVEDIT = { key: INVCUR.key, sig: INVCUR.sig, data: INVCUR }; go('inv'); }
 function invPdf() {
-  var b = $('#vpdf'); busy(b, true);
-  $('#pdfo').innerHTML = '<div class="note"><span class="spin"></span>جارٍ إنشاء ملف PDF…</div>';
-  call('webInvPdf', INVCUR.key).then(function (r) {
-    busy(b, false); $('#pdfo').innerHTML = '<a class="lnk" href="' + esc(r.url) + '" target="_blank" rel="noopener">فتح الفاتورة PDF ومشاركتها ←</a>';
-  }, function (e) { busy(b, false); $('#pdfo').innerHTML = ''; toast(errMsg(e), 'err'); });
+  /* 3.69: يُنشأ في الجهاز (كان webInvPdf في جوجل) */
+  var v = INVCUR, c = v.cur || '';
+  pdfRun($('#vpdf'), $('#pdfo'), function () { return Promise.resolve({ title: 'فاتورة شراء ' + (v.inv || ''), sub: v.sup,
+    info: [['المورد', v.sup], ['رقم الفاتورة', v.inv || '—'], ['التاريخ', v.date || ''], ['الدفع', [v.pay, v.method].filter(String).join(' — ') || '—'], ['العملة', csym(c)]].concat(c && v.rate && v.rate !== 1 ? [['سعر الصرف', String(v.rate > 50 ? v.rate : Math.round(1 / v.rate))]] : []),
+    head: ['#', 'الكود', 'الصنف', 'الكمية', 'السعر', 'الإجمالي'], numCols: [3, 4, 5],
+    rows: (v.lines || []).map(function (l, i) { return [i + 1, l.code || '', l.item, l.qty, fmtA(l.price, c), fmtA(l.total, c)]; }),
+    foot: ['', '', 'الإجمالي (' + (v.lines || []).length + ' صنف)', '', '', money(v.total, c)], name: 'فاتورة ' + (v.inv || '') + ' - ' + v.sup }); });
 }
 function addInvPhoto() {
   var f = $('#vphoto').files[0];
