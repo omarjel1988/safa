@@ -1,12 +1,4 @@
 /* ===== ui.js (مدمج في الصفحة) ===== */
-/* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
-window.onDom = (function () {
-    var fns = [], q = 0, n = 0;
-    function run() { q = 0; if (++n > 30) return; fns.forEach(function (f) { try { f(); } catch (e) { } }); }
-    requestAnimationFrame(function reset() { n = 0; requestAnimationFrame(reset); });
-    new MutationObserver(function () { if (!q) { q = 1; Promise.resolve().then(run); } }).observe(document.documentElement, { childList: true, subtree: true });
-    return function (f) { fns.push(f); try { f(); } catch (e) { } };
-})();
 /* الجداول التي تحتاج تمريرًا جانبيًا تُعرض كبطاقات (أي شاشة؛ الجدول الذي يتسع يبقى كما هو) */
 function tblCards(re) {
   /* الجوال (<720px): الجدول الذي لا يتسع يبقى جدولًا لكن مضغوطًا (خط أصغر ومسافات أقل وتفاف النص)، على درجات حتى يظهر كاملًا */

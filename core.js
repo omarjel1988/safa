@@ -997,7 +997,6 @@
     b.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="cm-n" style="position:absolute;top:-4px;left:-4px;background:#E53935;color:#fff;border-radius:9px;font-size:11px;min-width:17px;height:17px;line-height:17px;padding:0 4px;display:none;font-weight:800"></span>';
     b.onclick = function () { commOpen(); }; hb.insertBefore(b, anc); cBadge();
   }
-  setInterval(cBtn, 1500);
   /* 3.51: ترتيب الشريط العلوي (الصفاء) — يبقى ظاهرًا: الرئيسية، البحث، التواصل، وزر «⋯» يجمع الباقي (تحديث، الإعدادات، المظهر، عرض أفقي، طباعة ومشاركة).
      الأزرار الأصلية تبقى في الصفحة مخفية حتى تعمل وظائفها كما هي، والقائمة تضغطها نيابةً عنك. */
   var HBM = [['[data-ui="ref"]', 'تحديث البيانات'], ['[data-ui="set"]', 'الإعدادات'], ['.ui-aa', 'المظهر وحجم الخط'], ['.ui-rot', 'عرض أفقي'], ['.ui-share', 'طباعة ومشاركة']];
@@ -1026,7 +1025,8 @@
     o.onclick = function (e) { if (e.target === o) o.remove(); };
     document.body.appendChild(o);
   }
-  setInterval(hbTidy, 800); setTimeout(hbTidy, 300);
+  /* 3.60: كان فحصًا دوريًا (كل 0.8 و1.5 ث)؛ صار يعمل فقط عند تغيّر الصفحة عبر المراقب الموحّد onDom، بعد إضافة أزرار الرأس الأخرى */
+  (function hbHook() { if (LAPP !== 'safa') return; if (W.onDom) W.onDom(function () { cBtn(); hbTidy(); }); else setTimeout(hbHook, 150); })();
   function cBadge() { var n = CM.items.filter(cUnread).length, s = document.querySelector('.cm-n'); if (s) { s.textContent = n > 99 ? '99+' : n; s.style.display = n ? 'inline-block' : 'none'; } }
   /* ---------- مركز التواصل ---------- */
   var CTABS = [['msg', '💬 الرسائل'], ['task', '📋 المهام'], ['note', '📝 الملاحظات'], ['board', '📌 اللوحة'], ['shift', '🔁 الورديات']];

@@ -1,5 +1,14 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.59';
+window.APP_VER = '3.60';
+/* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
+/* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
+window.onDom = (function () {
+    var fns = [], q = 0, n = 0, t0 = 0;
+    /* حد أمان ضد الحلقات: 30 تشغيلًا كل 50ms (كان عدّادًا يُصفَّر بحلقة requestAnimationFrame تعمل 60 مرة في الثانية دائمًا) */
+    function run() { q = 0; var now = Date.now(); if (now - t0 > 50) { t0 = now; n = 0; } if (++n > 30) return; fns.forEach(function (f) { try { f(); } catch (e) { } }); }
+    new MutationObserver(function () { if (!q) { q = 1; Promise.resolve().then(run); } }).observe(document.documentElement, { childList: true, subtree: true });
+    return function (f) { fns.push(f); try { f(); } catch (e) { } };
+})();
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {

@@ -628,8 +628,7 @@ vInv = (function (orig) {
       else i.setAttribute('inputmode', im);
     }
   }
-  new MutationObserver(function () { if (!T) T = setTimeout(fix, 40); }).observe(document.documentElement, { childList: true, subtree: true });
-  fix();
+  onDom(function () { if (!T) T = setTimeout(fix, 40); }); /* 3.60: عبر المراقب الموحّد بدل مراقب ثانٍ للصفحة كلها */
   if (!IPAD) return;
 
   /* ---------- لوحة الأرقام الخاصة بالآيباد ---------- */
