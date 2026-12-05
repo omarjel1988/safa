@@ -37,7 +37,7 @@
      وإلا { fb:1 } أو أي فشل ← جوجل كالمعتاد (وعند خطأ شبكة يُتجاوز 10 دقائق) */
   var CFB = 'https://safa.omarjel-1988.workers.dev', CFBAD = 0;
   var DEVID = (function () { try { var k = 'rt_dev_' + APP.id, v = localStorage.getItem(k); if (!v) { v = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, v); } return v; } catch (e) { return ''; } })();
-  var CFR = { webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1, webSaleList: 1, webSalesReport: 1, webSalesToday: 1, webInsights: 1, webItemCard: 1 };
+  var CFR = { webJHints: 1, webListSuppliers: 1, webGetSettings: 1, webCashExpected: 1, webSupLoad: 1, webDash: 1, webDaily: 1, webReport: 1, webPFind: 1, webInvList: 1, webListItems: 1, webJLog: 1, webSearchJournal: 1, webPriceCompare: 1, webGlobalSearch: 1, webJDay: 1, webBoot: 1, webInvGet: 1, webSalesBoot: 1, webSaleList: 1, webSalesReport: 1, webSalesToday: 1, webInsights: 1, webItemCard: 1 };
   var CFG = { bootstrap: 1, account: 1, statement: 1, search: 1, monthly: 1, yearly: 1, charts: 1, prices: 1, priceIdx: 1, receipts: 1, match: 1, allSettings: 1, log: 1 };
   function cfTry(path, body) {
     var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 6000);
