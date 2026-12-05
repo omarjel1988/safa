@@ -43,8 +43,8 @@
     var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, body && body.fn === 'webInvExtract' ? 150000 : 6000); /* 3.68: قراءة الفاتورة بالذكاء الاصطناعي قد تأخذ دقيقة */
     return fetch(CFB + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { clearTimeout(tm); if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; })
-      .catch(function (e) { clearTimeout(tm); if (!e || e.message !== 'fb') CFBAD = Date.now() + 600000; return gpost(body); });
+      .then(function (j) { clearTimeout(tm); if (j && j.rej) { var er = new Error(j.rej); er.app = true; er.cfrej = true; throw er; } if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; })
+      .catch(function (e) { clearTimeout(tm); if (e && e.cfrej) throw e; if (!e || e.message !== 'fb') CFBAD = Date.now() + 600000; return gpost(body); }); /* 3.78: rej = خطأ من الخادم الجديد (مثل كلمة مرور خاطئة) */
   }
   function post(body) {
     if (navigator.onLine !== false && Date.now() > CFBAD && body) {
