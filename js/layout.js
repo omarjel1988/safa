@@ -111,7 +111,9 @@ onDom(function () { tblCards(); zebraCards(); });
         open: function (k) { W.go(k); },
         entry: ['inv', 'jentry', 'sentry'],
         fab: function () {
-            sheet('إضافة سريعة', [['🧾 فاتورة شراء', function () { W.go('inv'); }], ['📒 حركة يومية', function () { W.go('jentry'); }], ['👤 قيد مورد', function () { W.go('sentry'); }]]);
+            var ct = function (t) { return !W.canTab || W.canTab(t); }; /* 3.85: حسب الصلاحية */
+            var L = [['🧾 فاتورة شراء', 'inv'], ['📒 حركة يومية', 'jentry'], ['👤 قيد مورد', 'sentry'], ['🛒 بيع', 'pos']].filter(function (x) { return ct(x[1]); }).map(function (x) { return [x[0], function () { W.go(x[1]); }]; });
+            if (L.length) sheet('إضافة سريعة', L);
         },
         header: function () { return document.querySelector('header .hb'); },
         dark: function () { var v = ls('safa_dark'); return v === null ? !!(W.matchMedia && W.matchMedia('(prefers-color-scheme: dark)').matches) : v === '1'; },

@@ -1,5 +1,5 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.84';
+window.APP_VER = '3.85';
 /* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
 /* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
 window.onDom = (function () {
@@ -27,11 +27,16 @@ var TAB_PERM = { inv: ['pur', 'a'], pinv: ['pur', 'v'], psearch: ['pur', 'v'], p
   jentry: ['jour', 'a'], daily: ['jour', 'v'], jsearch: ['jour', 'v'], jlog: ['jour', 'v'],
   sentry: ['sup', 'a'], sstmt: ['sup', 'v'], ssum: ['sup', 'v', 1], slog: ['sup', 'v'], ssup: ['sup', 'v'], saudit: ['sup', 'v'],
   rmon: ['rep', 'v', 1], ryear: ['rep', 'v', 1], prep: ['rep', 'v', 1], jrep: ['rep', 'v', 1], supr: ['rep', 'v', 1] };
-function canTab(t) { var q = TAB_PERM[t]; return !q || (can(q[0], q[1]) && (!q[2] || canMoney())); }
+/* 3.85: تقارير القسم تتطلب عرض القسم نفسه أيضًا؛ secV: هل يرى المستخدم شيئًا من القسم (البطاقات واللوحة والبحث) */
+var TAB_SEC = { prep: 'pur', pprice: 'pur', jrep: 'jour', rmon: 'jour', ryear: 'jour', supr: 'sup' };
+function canTab(t) { var q = TAB_PERM[t]; return (!TAB_SEC[t] || can(TAB_SEC[t], 'v')) && (!q || (can(q[0], q[1]) && (!q[2] || canMoney()))); }
+function secV(k) { return { p: can('pur', 'v') || can('items', 'v'), j: can('jour', 'v'), s: can('sup', 'v'), b: can('sales', 'v') }[k] || false; }
+function dashOk() { return can('pur', 'v') || can('jour', 'v') || can('sup', 'v'); }
 function firstTab(sec) { var t = (SECTIONS[sec] && SECTIONS[sec].tabs || []).filter(function (x) { return canTab(x[0]); })[0]; return t ? t[0] : ''; }
 function applyMe() {
   var m = window.B && B.me; if (!m) return;
   document.body.classList.toggle('nomoney', !canMoney());
+  try { var qs = document.querySelector('header [onclick*="uiQuickSearch"]'); if (qs) qs.style.display = dashOk() ? '' : 'none'; } catch (e) { /* 3.85 */ }
   try { if (m.name && localStorage.getItem('rt_uname') !== m.name) { localStorage.setItem('rt_uname', m.name); window.dispatchEvent(new Event('rt-uname')); } } catch (e) { /* */ }
 }
 function syncBar() {
@@ -106,8 +111,10 @@ var ICON = {
   s: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 0 1 0 6M18 14c2 .8 3 3 3 6"/></svg>'
 };
 function tile(k, to, title, desc, stat) {
+  if (!secV(k)) return '';
   if (!canTab(to)) { to = firstTab(k); if (!to) return ''; }
   if (!canMoney() && k !== 'p') stat = '';
+  if (k === 'p' && !can('pur', 'v')) stat = '';
   return '<button class="tile ' + k + '" onclick="go(\'' + to + '\')">' + ICON[k] + '<b>' + title + '</b><small>' + desc + '</small><em' + (k === 's' ? ' id="supHome"' : '') + '>' + stat + '</em></button>';
 }
 /* ---------- إدخال فاتورة ---------- */

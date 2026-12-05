@@ -802,7 +802,7 @@ function dashCharts() {
 function dashShortcuts() {
     var d = DASH, box = document.getElementById('dash2'); if (!box || !d) return;
     /* 3.7: الرسوم انتقلت لتقارير الأقسام؛ الرئيسية فيها اختصارات التقارير + أعلى الموردين رصيدًا */
-    var cards = box.querySelectorAll('.card'), tsup = cards[1] ? cards[1].outerHTML : '';
+    var cards = box.querySelectorAll('.card'), tsup = cards[1] && can('sup', 'v') ? cards[1].outerHTML : '';
     box.innerHTML = repShortcuts(d) + (tsup ? '<div style="margin-top:16px">' + tsup + '</div>' : '');
 }
 

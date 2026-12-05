@@ -181,6 +181,7 @@
                 if (!res.querySelector('.u3-row')) res.innerHTML = '<div style="color:#8796A5;padding:8px 0">جارٍ البحث…</div>';
                 g('call')('webGlobalSearch', q).then(function (r) {
                     if (my !== seq || !document.body.contains(o)) return;
+                    if (g('gsFilter')) r = g('gsFilter')(r); /* 3.85 */
                     W.__U3S = r;
                     var sec = function (t, a, f) { return a.length ? '<div style="font-weight:800;margin:10px 0 4px">' + t + ' (' + a.length + ')</div>' + a.slice(0, 6).map(f).join('') : ''; };
                     var x = sec('الموردون', r.sup, function (s, i) { return row('sup', i, s, '', 'كشف الحساب'); }) +

@@ -164,9 +164,11 @@ function vHome() {
     '</div>' +
     '<div id="kpis" class="kpis" style="margin-top:14px"><div class="muted" style="grid-column:1/-1"><span class="spin"></span>جارٍ تجهيز اللوحة…</div></div>' +
     '<div id="dash2"></div>';
+  try { if (window.RT && RT.homeComm) RT.homeComm($('#view')); } catch (e) { /* 3.50 */ }
+  /* 3.85: لوحة المؤشرات وسعر الصرف فقط لمن يرى الشراء أو اليومية أو الموردين؛ غيره (المبيعات فقط) يرى بطاقة المبيعات */
+  if (!dashOk()) { $('#kpis').innerHTML = ''; salesHome(); return; }
   if (DASH) renderDash();
   call('webDash').then(dashGot).catch(function () { var k = $('#kpis'); if (k && CUR === 'home' && !DASH) k.innerHTML = ''; });
-  try { if (window.RT && RT.homeComm) RT.homeComm($('#view')); } catch (e) { /* 3.50 */ }
   homeRates(); /* سعر الصرف اليوم (tools.js) */
 }
 /* قيود الموردين ← ملخص الأرصدة: بطاقات الموردين مع بحث وترتيب (الضغط على البطاقة يفتح كشف المورد) */
@@ -207,18 +209,19 @@ var MNS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', '
 function homeExtras(d) {
   var old = $('#jban'); if (old) old.remove(); old = $('#lyc'); if (old) old.remove();
   salesHome(); /* 3.17: أُلغيت بطاقة التنبيهات الذكية (alertsCard) بطلب المستخدم */
-  if (d.lastJ !== undefined && d.today && d.lastJ !== d.today && localStorage.getItem('u3_jban') !== d.today) {
+  var cP = can('pur', 'v'), cJ = can('jour', 'v');
+  if (cJ && d.lastJ !== undefined && d.today && d.lastJ !== d.today && localStorage.getItem('u3_jban') !== d.today) {
     var hero = $('#view .hero');
     if (hero) hero.insertAdjacentHTML('afterend', '<div class="jban noprint" id="jban"><span>📒 لم تُدخل يومية اليوم بعد' + (d.lastJ ? ' — آخر يومية ' + esc(d.lastJ) : '') + '</span><span style="display:flex;gap:6px"><button onclick="go(\'jentry\')">إدخال الآن</button><button class="l" onclick="localStorage.setItem(\'u3_jban\', DASH.today); this.closest(\'.jban\').remove()">لاحقًا</button></span></div>');
   }
-  if (d.ly) {
+  if (d.ly && (cP || cJ)) {
     var L = d.ly, mo = MNS[(L.m || 1) - 1] + ' ' + L.y, ch = L.ptd ? (d.pMonth - L.ptd) / L.ptd * 100 : null;
     var c = function (t, v, s2) { return '<div class="c"><small>' + t + '</small><b>' + v + '</b>' + (s2 ? '<small>' + s2 + '</small>' : '') + '</div>'; };
     $('#kpis').insertAdjacentHTML('afterend', '<div class="card lyc" id="lyc"><h2>مقارنة بـ ' + esc(mo) + '</h2><div class="g">' +
-      c('مشتريات هذا الشهر حتى اليوم', money(d.pMonth), ch === null ? 'لا توجد مشتريات في نفس الفترة من العام الماضي' : (ch >= 0 ? '⬆ ' : '⬇ ') + Math.abs(ch).toFixed(0) + '% عن نفس الفترة (' + money(L.ptd) + ')') +
-      c('مشتريات ' + esc(mo) + ' كاملًا', money(L.p), L.n + ' فاتورة') +
-      c('مقبوضات ' + esc(mo), jm(L.linn, L.inn), 'هذا الشهر: ' + jm(d.ljin, d.jin)) +
-      c('مدفوعات ' + esc(mo), jm(L.lout, L.out), 'هذا الشهر: ' + jm(d.ljout, d.jout)) + '</div></div>');
+      (cP ? c('مشتريات هذا الشهر حتى اليوم', money(d.pMonth), ch === null ? 'لا توجد مشتريات في نفس الفترة من العام الماضي' : (ch >= 0 ? '⬆ ' : '⬇ ') + Math.abs(ch).toFixed(0) + '% عن نفس الفترة (' + money(L.ptd) + ')') +
+      c('مشتريات ' + esc(mo) + ' كاملًا', money(L.p), L.n + ' فاتورة') : '') +
+      (cJ ? c('مقبوضات ' + esc(mo), jm(L.linn, L.inn), 'هذا الشهر: ' + jm(d.ljin, d.jin)) +
+      c('مدفوعات ' + esc(mo), jm(L.lout, L.out), 'هذا الشهر: ' + jm(d.ljout, d.jout)) : '') + '</div></div>');
   }
 }
 /* ===== التنبيهات الذكية (الرئيسية) — الخادم webAlerts: ارتفاع الأسعار، سعر صرف شاذ في اليومية، رصيد صندوق سالب،
@@ -271,19 +274,20 @@ function alertGo(x) {
 function renderDash() {
   var d = DASH, ch = d.pPrev ? (d.pMonth - d.pPrev) / d.pPrev * 100 : null;
   var K = function (c, t, v, s) { return '<div class="kpi" style="--k:' + c + '"><span>' + t + '</span><b>' + v + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div>'; };
+  var cP = can('pur', 'v'), cJ = can('jour', 'v'), cS = can('sup', 'v'); /* 3.85: كل مؤشر لمن يرى قسمه فقط */
   $('#kpis').innerHTML =
-    K('#1F4E79', 'مشتريات هذا الشهر', money(d.pMonth), d.invMonth + ' فاتورة' + (ch === null ? '' : ' · ' + (ch >= 0 ? '⬆ ' : '⬇ ') + Math.abs(ch).toFixed(0) + '% عن الشهر الماضي')) +
+    (cP ? K('#1F4E79', 'مشتريات هذا الشهر', money(d.pMonth), d.invMonth + ' فاتورة' + (ch === null ? '' : ' · ' + (ch >= 0 ? '⬆ ' : '⬇ ') + Math.abs(ch).toFixed(0) + '% عن الشهر الماضي')) : '') +
     /* اليومية بالليرة (العملة المعتمدة) والدولار صغيرًا تحتها */
-    K('#00695C', 'رصيد صندوق اليومية', '<span class="' + ((d.lcash != null ? d.lcash : d.cash) < 0 ? 'neg' : '') + '">' + jm(d.lcash, d.cash) + '</span>', 'الذمم: ' + jm(d.ldue, d.due)) +
-    K('#2E7D32', 'مقبوضات الشهر', jm(d.ljin, d.jin), 'مدفوعات الشهر: ' + jm(d.ljout, d.jout)) +
-    K('#6D2E5B', 'أرصدة الموردين', money(d.supTotal), d.supCount + ' مورد');
+    (cJ ? K('#00695C', 'رصيد صندوق اليومية', '<span class="' + ((d.lcash != null ? d.lcash : d.cash) < 0 ? 'neg' : '') + '">' + jm(d.lcash, d.cash) + '</span>', 'الذمم: ' + jm(d.ldue, d.due)) +
+    K('#2E7D32', 'مقبوضات الشهر', jm(d.ljin, d.jin), 'مدفوعات الشهر: ' + jm(d.ljout, d.jout)) : '') +
+    (cS ? K('#6D2E5B', 'أرصدة الموردين', money(d.supTotal), d.supCount + ' مورد') : '');
   homeExtras(d);
   $('#dash2').innerHTML =
-    '<div class="card" style="margin-top:16px"><h2>آخر 12 شهرًا</h2>' + chartSvg(d.months.map(function (m) { return MN[+m.k.slice(5) - 1]; }), SER(d.months)) + '</div>' +
-    '<div class="two"><div class="card"><h2>أعلى الموردين رصيدًا</h2>' + (d.topSup.length ? '<ul class="lst">' + d.topSup.map(function (s, i) {
+    '<div class="card" style="margin-top:16px"><h2>آخر 12 شهرًا</h2>' + chartSvg((d.months || []).map(function (m) { return MN[+m.k.slice(5) - 1]; }), SER(d.months || [])) + '</div>' +
+    '<div class="two"><div class="card"' + (cS ? '' : ' style="display:none"') + '><h2>أعلى الموردين رصيدًا</h2>' + ((d.topSup || []).length ? '<ul class="lst">' + d.topSup.map(function (s, i) {
       return '<li onclick="SUP.openStmt(DASH.topSup[' + i + '].name)"><span>' + esc(s.name) + '</span><b class="' + (s.bal < 0 ? 'neg' : '') + '">' + money(s.bal) + '</b></li>';
     }).join('') + '</ul>' : '<div class="muted">لا توجد بيانات</div>') + '</div>' +
-    '<div class="card"><h2>أكثر الأصناف شراءً هذا العام</h2>' + (d.topItems.length ? '<ul class="lst">' + d.topItems.map(function (it, i) {
+    '<div class="card"><h2>أكثر الأصناف شراءً هذا العام</h2>' + ((d.topItems || []).length ? '<ul class="lst">' + d.topItems.map(function (it, i) {
       return '<li onclick="PQ=DASH.topItems[' + i + '].item;go(\'pprice\')"><span>' + esc(it.item) + ' <small style="color:var(--mut)">× ' + esc(String(+it.qty.toFixed(2))) + '</small></span><b>' + money(it.total) + '</b></li>';
     }).join('') + '</ul>' : '<div class="muted">لا توجد مشتريات هذا العام</div>') + '</div></div>';
   dashShortcuts(); /* اختصارات التقارير (tools.js) */
@@ -303,11 +307,13 @@ function vGSearch() {
   gsRun();
 }
 var GSEQ = 0;
+/* 3.85: نتائج البحث للأقسام التي يراها المستخدم فقط */
+function gsFilter(r) { r = r || {}; return { q: r.q, inv: can('pur', 'v') ? r.inv || [] : [], j: can('jour', 'v') ? r.j || [] : [], s: can('sup', 'v') ? r.s || [] : [], sup: can('sup', 'v') ? r.sup || [] : [], items: canTab('pprice') ? r.items || [] : [] }; }
 function gsRun() {
   var my = ++GSEQ, q = GQ;
   call('webGlobalSearch', q).then(function (r) {
     if (my !== GSEQ || CUR !== 'gsearch' || !$('#hres')) return;
-    GR = r;
+    GR = r = gsFilter(r);
     var sec = function (t, n, body) { return n ? '<div class="card"><h2>' + t + ' <small>(' + n + ')</small></h2>' + body + '</div>' : ''; };
     var h = sec('الموردون', r.sup.length, '<div class="chips2">' + r.sup.map(function (s, i) { return '<button onclick="SUP.openStmt(GR.sup[' + i + '])">' + esc(s) + '</button>'; }).join('') + '</div>') +
       sec('الأصناف', r.items.length, '<div class="chips2">' + r.items.map(function (s, i) { return '<button onclick="PQ=GR.items[' + i + '].name;go(\'pprice\')">' + esc(s.name) + (s.code ? ' · ' + esc(s.code) : '') + '</button>'; }).join('') + '</div>') +
@@ -542,6 +548,7 @@ function backupNow() {
 /* ---------- 3.59 ما الجديد: ملخص التعديلات يظهر مرة بعد كل تحديث (عند الدخول)، وفي الإعدادات ←  «ما الجديد» ----------
    مع كل إصدار ظاهر أضف عنصرًا في أول CHANGES (الأحدث أولًا). */
 var CHANGES = [
+  { v: '3.85', d: '2026-12-06', t: 'صلاحيات أدق', i: ['المستخدم يرى فقط الأقسام التي له صلاحية عرضها: بطاقات الرئيسية ومؤشراتها ومبالغها وسعر الصرف والبحث والإضافة السريعة والتقارير', 'مثلًا مستخدم المبيعات فقط يرى قسم المبيعات وبطاقة مبيعات اليوم ولا شيء غيرها'] },
   { v: '3.84', d: '2026-12-06', t: 'إصلاح المستخدمين', i: ['إصلاح: إضافة مستخدم أو تعديله أو حذفه وتغيير كلمة المرور كانت تظهر «تعذّر الطلب (snap)»', 'أخطاء الإدخال تظهر برسالة واضحة (اسم دخول بمسافة، كلمة مرور قصيرة، اسم مكرر)'] },
   { v: '3.83', d: '2026-12-06', t: 'حذف صنف مجرود', i: ['حذف الصنف صار يحذف جرده معه؛ الصنف الذي له شراء أو بيع ما زال يُدمج بدل حذفه'] },
   { v: '3.82', d: '2026-12-06', t: 'حذف صنف + نسخة في Drive', i: ['الأصناف ← ✏️ تعديل الصنف ← «🗑 حذف الصنف»: للأصناف التي ليس لها شراء أو بيع أو جرد (مثل صنف حُذفت فاتورته). الصنف الذي له سجلات يُدمج بدل حذفه', 'نسخة احتياطية كاملة تُرفع كل ليلة إلى Google Drive (آخر 14 نسخة)، وزر الاستعادة يقبل ملفاتها'] },

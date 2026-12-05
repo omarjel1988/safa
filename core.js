@@ -158,7 +158,7 @@
     try {
       if (LAPP === 'safa') {
         var me = LOC.me, money = !me || !!(me.admin || me.money);
-        if (L.C[c.fn]) { var v = L.C[c.fn](d, c.args[0], { money: money, me: me }); if (v !== undefined && c.fn === 'webSalesBoot' && !money) { v.money = 0; (v.items || []).forEach(function (x) { delete x.cost; delete x.auto; }); } return v; }
+        if (L.C[c.fn]) { var v = L.C[c.fn](d, c.args[0], { money: money, me: me }); if (v && c.fn === 'webBoot' && me && typeof v === 'object') v.me = me; /* 3.85 */ if (v !== undefined && c.fn === 'webSalesBoot' && !money) { v.money = 0; (v.items || []).forEach(function (x) { delete x.cost; delete x.auto; }); } return v; }
         return undefined;
       }
       var a = c.args || [];
