@@ -83,7 +83,7 @@
     body.dev = DEVID;
     return fetch(CFB + '/w', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
       .then(function (r) { return r.json(); }, function (e) { clearTimeout(tm); CFBAD = Date.now() + 600000; throw e; })
-      .then(function (j) { clearTimeout(tm); if (!j || !j.q) throw new Error('fb'); return j; });
+      .then(function (j) { clearTimeout(tm); if (j && j.rej) { var er = new Error(j.rej); er.app = true; er.cfrej = true; throw er; } if (!j || !j.q) throw new Error('fb'); return j; }); /* 3.77: rej = رفض برسالة من الخادم الجديد (كخطأ جوجل) */
   }
   /* عمليات رفضها جوجل بعد قبولها في الخادم الجديد: تعود لطابور الجهاز فيرسلها لجوجل بنفسه ويظهر سبب الرفض */
   function cfFailed() {
@@ -174,6 +174,7 @@
     var d = locClone(LOC.data), r = null;
     try { r = locApply(d, c); } catch (e) { r = null; }
     if (!r) return null;
+    if (r.__no) { if (r.__thr) { var er = new Error(r.msg); er.app = true; er.cfrej = true; return Promise.reject(er); } return Promise.resolve({ ok: false, msg: r.msg }); } /* 3.77 */
     LOC.data = d; locSave();
     return ready.then(function () {
       OUT.push({ a: a, fn: c.fn, at: Date.now(), d: label(c) + ' (دون اتصال)', loc: 1 });
@@ -272,15 +273,17 @@
         /* الصفاء 3.25: إضافة/تعديل صنف تُطبَّق في الخادم الجديد نفسه ويعيد الرد الحقيقي */
         if (!M.offline[c.fn]) return cfW(M.body(c, a2)).then(function (j) {
           if (!j || !j.v) throw new Error('fb');
+          if (j.v.ok === false) return j.v; /* 3.77: رفض برسالة — لا يُطبَّق محليًا */
           locOwn(c); afterWrite(c.fn, j.v); OWNAT = Date.now(); cfWatch(); return j.v;
-        }).catch(function () { return call(a, true, true); });
+        }).catch(function (e) { if (e && e.cfrej) throw e; return call(a, true, true); });
         var off0 = M.offline[c.fn](c.args[0]);
         if (off0 !== null) return Promise.resolve(off0).then(function (r0) {
           if (r0 === null) return call(a, true, true);
           return cfW(M.body(c, a2)).then(function (j) {
             /* الصفاء 3.26: إن طبّق الخادم الجديد العملية بنفسه (اليومية) فرده هو الصحيح (الرصيد الجديد) */
+            if (j && j.v && j.v.ok === false) return j.v;
             var v = j && j.v ? j.v : cfLive(r0); if (j && j.v) locOwn(c); afterWrite(c.fn, v); OWNAT = Date.now(); cfWatch(); return v;
-          }, function () { return call(a, true, true); });
+          }, function (e) { if (e && e.cfrej) throw e; return call(a, true, true); });
         });
       }
       return post(M.body(c, a2)).then(function (v) { afterWrite(c.fn, v); OWNAT = Date.now(); setTimeout(verCheck, 7000, true); return v; }, function (e) {
@@ -369,7 +372,7 @@
         var x = OUT[0], a = LASTTOK ? M.retok(x.a, LASTTOK) : x.a;
         try { var p0 = APP.mode === 'ghadaq' ? (a[1] || [])[0] : (a[1] || [])[0]; if (p0 && typeof p0 === 'object') p0.__dupok = true; } catch (e) { /* */ }
         var c1 = M.parse(a), b1 = M.body(c1, a);
-        var send = CFWQ[c1.fn] && Date.now() > CFBAD ? cfW(b1).then(function (j) { return j.v !== undefined ? j.v : { ok: true, queued: true }; }, function (e) { if (e && e.message === 'fb') return post(b1); throw e; }) : post(b1);
+        var send = CFWQ[c1.fn] && Date.now() > CFBAD ? cfW(b1).then(function (j) { return j.v !== undefined ? j.v : { ok: true, queued: true }; }, function (e) { if (e && e.message === 'fb') return post(b1); throw e; }) /* cfrej يمر كخطأ */ : post(b1);
         return send.then(function (v) {
           var bad = M.ok(v);
           if (bad) failed.push(x.d + ': ' + bad);
