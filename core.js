@@ -53,7 +53,7 @@
     }
     return gpost(body);
   }
-  var CFWQ = APP.mode === 'ghadaq' ? { add: 1, update: 1, remove: 1 } : { webAiCategorize: 1, webFillCodes: 1, webStmtImport: 1, webInvAttach: 1, webUserSave: 1, webUserDelete: 1, webMyPass: 1, webLogout: 1, webCashClose: 1, webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1, webInvReplace: 1, webInvDelete: 1, webJDelete: 1, webJUpdate: 1, webSaleDelete: 1, webSupDeleteEntry: 1, webItemSaleSet: 1, webItemListPrice: 1, webSupSaveSupplier: 1, webAddSupplier: 1, webSupDeleteSupplier: 1, webSaveSettings: 1, webSetRate: 1, webSalesSet: 1, webItemRename: 1, webItemMerge: 1, webItemsImport: 1 };
+  var CFWQ = APP.mode === 'ghadaq' ? { add: 1, update: 1, remove: 1 } : { webAiCategorize: 1, webFillCodes: 1, webStmtImport: 1, webInvAttach: 1, webUserSave: 1, webUserDelete: 1, webMyPass: 1, webLogout: 1, webCashClose: 1, webSaleSave: 1, webStockCount: 1, webItemBarcode: 1, webSaveJournal: 1, webSaveInvoice: 1, webSupSaveEntry: 1, webAddItem: 1, webItemEdit: 1, webInvReplace: 1, webInvDelete: 1, webJDelete: 1, webJUpdate: 1, webSaleDelete: 1, webSupDeleteEntry: 1, webItemSaleSet: 1, webItemListPrice: 1, webSupSaveSupplier: 1, webAddSupplier: 1, webSupDeleteSupplier: 1, webSaveSettings: 1, webSetRate: 1, webSalesSet: 1, webItemRename: 1, webItemMerge: 1, webItemsImport: 1, webItemDelete: 1 };
   /* الرد المؤقت: نفس رد «دون اتصال» لكن بلا علامة الانقطاع */
   function cfLive(r) {
     var fix = function (o) { if (o && typeof o === 'object') { o.offline = false; o.queued = true; if (o.msg && /📴/.test(o.msg)) o.msg = '✓ تم الحفظ'; } return o; };
@@ -238,7 +238,7 @@
     writes: ['webSaveInvoice', 'webSaveJournal', 'webJUpdate', 'webJDelete', 'webPUpdate', 'webPDelete', 'webAddItem', 'webFillCodes', 'webAddSupplier',
       'webSupSaveEntry', 'webSupDeleteEntry', 'webSupSaveSupplier', 'webSupDeleteSupplier', 'webInvReplace', 'webInvDelete', 'webInvAttach',
       'webSaveSettings', 'webSetPin', 'webBackupNow', 'webAutoBackup', 'webSetRate', 'webSetGeminiKey',
-      'webSaleSave', 'webSaleDelete', 'webItemBarcode', 'webItemSaleSet', 'webSalesSet', 'webStockCount', 'webItemRename', 'webCashClose', 'webItemMerge', 'webItemsImport', 'webItemListPrice', 'webItemEdit'],
+      'webSaleSave', 'webSaleDelete', 'webItemBarcode', 'webItemSaleSet', 'webSalesSet', 'webStockCount', 'webItemRename', 'webCashClose', 'webItemMerge', 'webItemsImport', 'webItemListPrice', 'webItemEdit', 'webItemDelete'],
     nocache: ['webDevPing', 'webDevList', 'webDevOut', 'webPdf', 'webInvPdf', 'webSupPdf', 'webInvExtract', 'webAiState', 'webAiCfg', 'webStmtImport', 'webPFindPdf', 'webAiCategorize', 'webAiMonth', 'webFxRate', 'webCashExpected'],
     swr: ['webBoot', 'webDash'],
     offline: {

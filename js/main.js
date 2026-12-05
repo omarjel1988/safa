@@ -1,5 +1,5 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.81';
+window.APP_VER = '3.82';
 /* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
 /* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
 window.onDom = (function () {
@@ -420,9 +420,23 @@ function itemEditPop(name) {
     '<div class="f"><label>العملة</label><select id="iecu">' + lpCurOpts(L.cur || '') + '</select></div></div>' +
     (x.n ? '<div class="note">لهذا الصنف ' + x.n + ' فاتورة شراء، وأسعارها (آخر سعر وأقل وأعلى) تُعدَّل من الفاتورة نفسها. سعر القائمة هنا يُحفظ للمرجع فقط.</div>' : '<div class="note">سعر القائمة يظهر في الأصناف حتى أول فاتورة شراء، ويُستخدم تكلفةً للبيع. امسح السعر والمورد لإزالته.</div>') +
     '<div class="note">تغيير الاسم أو الكود يُطبَّق على كل فواتير الشراء والمبيعات والجرد.</div><br>' +
-    '<div class="row"><button class="btn grn" onclick="itemEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button></div></div></div>';
+    '<div class="row"><button class="btn grn" onclick="itemEditSave(this)">حفظ</button><button class="btn sec" onclick="this.closest(\'.dpop\').remove()">إلغاء</button>' +
+    (can('items', 'd') ? '<button class="btn warn" style="margin-inline-start:auto" onclick="itemDelete(this)">🗑 حذف الصنف</button>' : '') + '</div></div></div>';
   o.onclick = function (e) { if (e.target === o) o.remove(); };
   document.body.appendChild(o);
+}
+/* 3.82: حذف صنف لا سجلات له — الخادم يرفض برسالة إن كان له شراء أو بيع أو جرد */
+function itemDelete(b) {
+  var x = IED; if (!x) return;
+  if (x.n) { toast('لا يمكن حذف «' + x.name + '» لأن له ' + x.n + ' فاتورة شراء. إن كان مكررًا استخدم «دمج صنفين متكررين».', 'err'); return; }
+  if (!confirm('حذف الصنف «' + x.name + '» نهائيًا؟')) return;
+  busy(b, true);
+  call('webItemDelete', { c: x.code, n: x.name }).then(function (r) {
+    if (r && r.ok === false) { busy(b, false); toast(r.msg, 'err'); return; }
+    if (window.IMG && IMG.del) { try { IMG.del(x.code, x.name).then(null, function () {}); } catch (e) { /* */ } }
+    var p = $('#iepop'); if (p) p.remove(); toast('✓ حُذف الصنف «' + x.name + '»', 'ok');
+    RT.kdel && RT.kdel('pos_sb'); SB = null; reboot(function () { if (CUR === 'items') vItems(); });
+  }, function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
 function itemEditSave(b) {
   var x = IED, pr = $('#iep').value.trim(), sp = $('#ies').value;
