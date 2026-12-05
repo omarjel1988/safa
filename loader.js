@@ -39,7 +39,10 @@
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(assemble)
     .then(function (s) { if (!s || s.length < 1000 || s.indexOf('<script data-src=') >= 0) throw new Error('short'); RT.kset('shell', s); return s; })
-    .catch(function () { return RT.kget('shell'); });
+    .catch(function () {
+      /* نسخة محفوظة خام (من 3.55) تُجمَّع من ملفات js/ المحفوظة في الجهاز */
+      return RT.kget('shell').then(function (s) { return s && s.indexOf('<script data-src=') >= 0 ? assemble(s).catch(function () { return s; }) : s; });
+    });
   Promise.all([shellP, coreP]).then(function (x) {
     var shell = x[0], core = x[1];
     if (shell) { render(shell, core); return; }

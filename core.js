@@ -542,11 +542,28 @@
 
   /* تحديث صفحة الواجهة نفسها: تُحفظ النسخة الجديدة وتُطبَّق تلقائيًا عند العودة للتطبيق */
   var SHELLNEW = false, SHELLAT = 0;
+  /* 3.56: shell.html فيه <script data-src="js/..."> ؛ يُجمَّع كما في loader.js قبل المقارنة والحفظ
+     (كان يقارن الخام بالمجمّعة فيظهر «تحديث جديد متاح» دائمًا، ويحفظ الخام فيتعطل الفتح دون اتصال) */
+  var ASM_RE = /<script data-src="([^"]+)"><\/script>/g;
+  function asmShell(s) {
+    var names = [], m; ASM_RE.lastIndex = 0;
+    while ((m = ASM_RE.exec(s))) m[1].split(' ').forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+    if (!names.length) return Promise.resolve(s);
+    return Promise.all(names.map(function (n) {
+      return fetch(n, { cache: navigator.onLine ? 'no-cache' : 'default' }).then(function (r) { if (!r.ok) throw new Error(n + ' HTTP ' + r.status); return r.text(); });
+    })).then(function (txt) {
+      var T = {}; names.forEach(function (n, i) { T[n] = txt[i]; });
+      return s.replace(ASM_RE, function (_, l) { return '<script>\n' + l.split(' ').map(function (n) { return T[n]; }).join('') + '<\/script>'; });
+    });
+  }
   function checkShell() {
     if (!live() || !navigator.onLine || Date.now() - SHELLAT < 300000) return;
     SHELLAT = Date.now();
     fetch('shell.html', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (s) {
       if (!s || s.length < 1000) return;
+      return asmShell(s);
+    }).then(function (s) {
+      if (!s || s.length < 1000 || s.indexOf('<script data-src=') >= 0) return;
       return kget('shell').then(function (old) { if (old !== s) return kset('shell', s).then(function () { if (old) { SHELLNEW = true; updBar(); } }); });
     }).catch(function () {});
   }
@@ -1162,5 +1179,5 @@
   }
   if (/#comm/.test(location.hash)) setTimeout(function () { commOpen(); }, 2500);
   setTimeout(function () { commLoad(true); }, 2000);
-  W.RT = { notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  W.RT = { notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, asm: asmShell, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
