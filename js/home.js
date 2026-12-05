@@ -349,9 +349,10 @@ function renderSettings() {
     '<div class="srw"><b>✨ ما الجديد (الإصدار ' + esc(window.APP_VER) + ')</b><button class="btn sec sm" onclick="whatsNew(CHANGES,\'✨ سجل التحديثات\')">عرض</button></div></div>' +
     (B.me && !B.me.admin ? '' : '<div class="card"><h2>👥 المستخدمون والصلاحيات</h2><p class="sub">أضف مستخدمين وحدد لكل واحد ما يرى وما يضيف وما يعدّل وما يحذف في كل قسم. كل عملية تُسجَّل باسم من قام بها.</p><div id="ulist"><div class="muted">جارٍ التحميل…</div></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="userPop()">＋ مستخدم جديد</button><button class="btn sec" onclick="auditPop()">📜 سجل العمليات</button></div></div>') +
-    '<div class="card' + (se ? '' : ' hide') + '"><h2>النسخ الاحتياطي</h2><p class="sub">نسخة تلقائية كل أسبوع من الملفين بصيغة Excel في مجلد «نسخ احتياطية - مكتبة الصفاء» على Drive، ويُحتفظ بآخر 10 نسخ لكل ملف.</p>' +
+    '<div class="card' + (se ? '' : ' hide') + '"><h2>النسخ الاحتياطي</h2><p class="sub">نسخة تلقائية كل يوم داخل الخادم، ويُحتفظ بآخر 14 يومًا. نزّل نسخة على جهازك كل أسبوع واحفظها في مكان آمن.</p>' +
     '<div class="stats"><div class="st"><small>آخر نسخة</small><b style="font-size:16px">' + (s.backup.last ? esc(new Date(s.backup.last).toLocaleString('ar-SA-u-ca-gregory-nu-latn')) : 'لم تُنشأ بعد') + '</b></div></div>' +
-    '<div class="row"><button class="btn" id="bkn" onclick="backupNow()">إنشاء نسخة الآن</button><button class="btn sec" onclick="uiBackup()">⬇︎ تنزيل نسخة على هذا الجهاز</button>' + (s.backup.url ? '<a class="lnk" style="margin:0" href="' + esc(s.backup.url) + '" target="_blank" rel="noopener">فتح مجلد النسخ ←</a>' : '') + '</div></div>';
+    '<div class="row"><button class="btn" id="bkn" onclick="backupNow()">إنشاء نسخة الآن</button><button class="btn sec" onclick="uiBackup()">⬇︎ تنزيل نسخة على هذا الجهاز</button></div>' +
+    (B.me && B.me.admin ? '<div class="row" style="margin-top:8px"><button class="btn warn" onclick="restorePick()">♻️ استعادة نسخة من ملف</button><button class="btn sec" onclick="restoreUndo(this)">↩︎ تراجع عن آخر استعادة</button><input type="file" id="rsf" accept=".json,application/json" class="hide" onchange="restoreCheck(this.files[0])"></div>' : '') + '</div>';
   s.set.curs.forEach(function (c) { addCurRow(c); });
   if ($('#ulist')) usersLoad();
   if (window.uiBioRows) uiBioRows($('#sbio'));
@@ -541,6 +542,7 @@ function backupNow() {
 /* ---------- 3.59 ما الجديد: ملخص التعديلات يظهر مرة بعد كل تحديث (عند الدخول)، وفي الإعدادات ←  «ما الجديد» ----------
    مع كل إصدار ظاهر أضف عنصرًا في أول CHANGES (الأحدث أولًا). */
 var CHANGES = [
+  { v: '3.81', d: '2026-12-05', t: 'استعادة نسخة', i: ['الإعدادات ← النسخ الاحتياطي ← «استعادة نسخة من ملف» (للمدير): اختر ملف النسخة من جهازك، يُفحص ويُعرض مقابل الحالي، ثم اكتب «استعادة»', 'البيانات الحالية تُحفظ قبل الاستعادة، و«تراجع عن آخر استعادة» يعيدها'] },
   { v: '3.80', d: '2026-12-05', t: '🎉 التطبيق كله على الخادم الجديد', i: ['الصفاء صار يعمل بالكامل من الخادم الجديد (Cloudflare) — أسرع، ويعمل دون اتصال، ولا يعتمد على جوجل', 'النسخ الاحتياطية يومية داخل الخادم، و«تنزيل نسخة احتياطية» من الإعدادات يعطيك ملفاتك — احفظها أسبوعيًا', 'الصيانة الأسبوعية وتجربة الاستعادة تعمل في الخادم الجديد', 'نموذج الإدخال القديم (Google Form) أُوقف'] },
   { v: '3.79', d: '2026-12-05', t: 'الخادم الجديد', i: ['الاستعداد لعمل التطبيق كاملًا من الخادم الجديد'] },
   { v: '3.78', d: '2026-12-05', t: 'الخادم الجديد', i: ['سعر الليرة يُجلب في الخادم الجديد', 'الدخول بكلمة خاطئة والقفل بعد 5 محاولات صارت فيه أيضًا (مع تنبيه فوري على الجوال)'] },
@@ -587,4 +589,44 @@ function wnCheck() {
     : CHANGES.filter(function (x) { return x.v === '3.50'; }); /* أول مرة (3.59): تجربة بملخص إصدار التواصل والملاحظات بطلب المستخدم */
   try { localStorage.setItem(K, window.APP_VER); } catch (e) { /* */ }
   if (L.length) whatsNew(L.slice(0, 6), seen ? null : '✨ الجديد في الإصدار 3.50 (تجربة)');
+}
+
+/* ---------- 3.81 استعادة نسخة من ملف الجهاز (للمدير): فحص ← مقارنة ← كتابة «استعادة» ← تُحفظ الحالية قبلها ويمكن التراجع ---------- */
+var RSD = null;
+function rsPost(o) { o.tok = window.TOK || ''; return fetch('https://safa.omarjel-1988.workers.dev/restore', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (j) { if (j.err) throw new Error(j.err); return j; }); }
+function restorePick() { var f = $('#rsf'); if (f) { f.value = ''; f.click(); } }
+function restoreCheck(file) {
+  if (!file) return;
+  var fr = new FileReader();
+  fr.onload = function () {
+    try { RSD = JSON.parse(fr.result); } catch (e) { toast('الملف غير صالح — اختر ملف «نسخة كاملة للاستعادة» (.json)', 'err'); return; }
+    toast('جارٍ فحص الملف…');
+    rsPost({ op: 'check', dump: RSD }).then(function (j) {
+      var c = j.check, f = c.file, n = c.cur || {}, row = function (l, a, b) { return '<tr><td>' + l + '</td><td>' + ls0(a) + '</td><td>' + ls0(b) + '</td></tr>'; };
+      var o = document.createElement('div'); o.className = 'dpop'; o.id = 'rspop';
+      o.innerHTML = '<div class="dbox" style="max-width:480px"><div class="dhd" style="background:linear-gradient(135deg,#B23A48,#8E2440)"><button onclick="this.closest(\'.dpop\').remove()">✕</button><b>♻️ استعادة نسخة</b><span style="min-width:40px"></span></div><div class="dbd">' +
+        '<div class="note" style="margin-top:0">الملف سليم ويُقرأ كاملًا ✓<br>تاريخ النسخة: <b>' + (c.at ? esc(new Date(c.at).toLocaleString('ar-SA-u-ca-gregory-nu-latn')) : 'غير معروف') + '</b></div>' +
+        '<table class="tbl" style="width:100%"><tr><th></th><th>في الملف</th><th>الحالية</th></tr>' + row('حركات اليومية', f.journal, n.journal) + row('أسطر المشتريات', f.purchases, n.purchases) + row('قيود الموردين', f.supEntries, n.supEntries) + row('أسطر المبيعات', f.sales, n.sales) + row('الأصناف', f.items, n.items) + '</table>' +
+        '<div class="note" style="color:var(--red)">ستُستبدل كل بيانات التطبيق الحالية ببيانات الملف، وأي شيء أُدخل بعد تاريخ النسخة سيُفقد. تُحفظ البيانات الحالية قبل الاستعادة ويمكنك التراجع.</div>' +
+        '<div class="f"><label>اكتب كلمة «استعادة» للتأكيد</label><input id="rscf" autocomplete="off"></div>' +
+        '<button class="btn warn" style="width:100%;margin-top:10px" onclick="restoreDo(this)">استعادة الآن</button></div></div>';
+      document.body.appendChild(o);
+    }).catch(function (e) { toast(errMsg(e), 'err'); });
+  };
+  fr.readAsText(file);
+}
+function restoreDo(btn) {
+  var w = ($('#rscf') || {}).value || '';
+  if (w.trim() !== 'استعادة') { toast('اكتب كلمة «استعادة» للتأكيد', 'err'); return; }
+  busy(btn, true); btn.textContent = 'جارٍ الاستعادة…';
+  rsPost({ op: 'do', dump: RSD, confirm: w }).then(function () {
+    toast('✓ تمت الاستعادة — يُعاد تحميل التطبيق', 'ok'); RSD = null;
+    (window.RT && RT.clearCache ? RT.clearCache() : Promise.resolve()).then(function () { setTimeout(function () { location.reload(); }, 1200); });
+  }).catch(function (e) { busy(btn, false); btn.textContent = 'استعادة الآن'; toast(errMsg(e), 'err'); });
+}
+function restoreUndo(btn) {
+  if (!confirm('التراجع عن آخر استعادة يعيد البيانات كما كانت قبلها. متابعة؟')) return;
+  busy(btn, true);
+  rsPost({ op: 'undo' }).then(function () { toast('✓ تم التراجع — يُعاد تحميل التطبيق', 'ok'); (window.RT && RT.clearCache ? RT.clearCache() : Promise.resolve()).then(function () { setTimeout(function () { location.reload(); }, 1200); }); })
+    .catch(function (e) { busy(btn, false); toast(errMsg(e), 'err'); });
 }
