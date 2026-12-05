@@ -43,7 +43,7 @@
     var ac = typeof AbortController === 'function' ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, body && body.fn === 'webInvExtract' ? 150000 : 6000); /* 3.68: قراءة الفاتورة بالذكاء الاصطناعي قد تأخذ دقيقة */
     return fetch(CFB + path, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ac ? ac.signal : undefined, cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { clearTimeout(tm); if (j && j.rej) { var er = new Error(j.rej); er.app = true; er.cfrej = true; throw er; } if (!j || j.fb || !('v' in j)) throw new Error('fb'); return j.v; })
+      .then(function (j) { clearTimeout(tm); if (j && j.rej) { var er = new Error(j.rej); er.app = true; er.cfrej = true; throw er; } if (!j || j.fb || !('v' in j)) throw new Error('fb'); if (body && body.fn === 'webBoot' && j.v && typeof j.v === 'object') { try { localStorage.setItem('safa_cfonly', j.v.cfonly ? '1' : '0'); } catch (e) { /* */ } } return j.v; })
       .catch(function (e) { clearTimeout(tm); if (e && e.cfrej) throw e; if (!e || e.message !== 'fb') CFBAD = Date.now() + 600000; return gpost(body); }); /* 3.78: rej = خطأ من الخادم الجديد (مثل كلمة مرور خاطئة) */
   }
   function post(body) {
@@ -183,7 +183,23 @@
       return LAPP === 'safa' && r && typeof r === 'object' ? Object.assign({ offline: true }, r) : r;
     });
   }
+  /* 3.81: بعد العكس (الخادم يعلن cfonly في webBoot) لا طلبات لجوجل للصفاء: كل شيء للخادم الجديد، وفشله = خطأ/دون اتصال */
+  function cfOnly() { try { return LAPP === 'safa' && localStorage.getItem('safa_cfonly') === '1'; } catch (e) { return false; } }
+  function cfDirect(body) {
+    var w = body && body.fn && CFWQ[body.fn] && body.args && body.args[0] && body.args[0].__oid;
+    body.dev = DEVID;
+    return fetch(CFB + (w ? '/w' : '/api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new TypeError('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        if (j && j.rej) { var er = new Error(j.rej); er.app = true; er.cfrej = true; throw er; }
+        if (j && j.err !== undefined) { var e2 = new Error(j.err); e2.app = true; throw e2; }
+        if (!j || !('v' in j)) { var e3 = new Error('تعذّر تنفيذ الطلب في الخادم، أعد المحاولة'); e3.app = true; throw e3; }
+        try { localStorage.setItem('rt_lastok_' + APP.id, String(Date.now())); } catch (e) { /* */ }
+        return j.v;
+      });
+  }
   function gpost(body) {
+    if (cfOnly()) return cfDirect(body);
     return fetch(APP.exec, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new TypeError('HTTP ' + r.status); return r.text(); })
       .then(function (t) {
@@ -442,6 +458,7 @@
   var OWNAT = 0, KNOWN = null, VERAT = 0;
   function tokNow() { if (APP.mode === 'ghadaq') { var S = gS(); return S && S.tok ? S.tok : ''; } return W.TOK || ''; }
   function verCheck(own) {
+    if (cfOnly()) return;
     if (!live() || !navigator.onLine || document.hidden || (!own && Date.now() - VERAT < 50000) || (!own && Date.now() > CFBAD)) return;
     VERAT = Date.now();
     var t = tokNow();
