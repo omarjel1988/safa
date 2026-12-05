@@ -439,8 +439,8 @@ function renderInv() {
     (hb ? '<div class="note">السعر الأساسي هو سعر الصنف قبل خصم المورد، والسعر بعد الخصم هو المحسوب في الإجمالي والرصيد.</div>' : '') +
     '<div class="note">' + (v.pay === 'نقدي' ? 'مسجّلة في حساب المورد (وارد وصادر) وفي اليومية كمدفوعات.' : v.pay ? 'مسجّلة في حساب المورد كـ وارد (آجل).' : 'فاتورة غير مربوطة بحساب المورد. عدّلها واختر نوع الدفع لربطها.') + '</div></div>' +
     '<div class="card"><h2>صور الفاتورة</h2><div class="thumbs">' + (v.photos.length ? v.photos.map(function (u) {
-      var id = (/[-\w]{25,}/.exec(u) || [''])[0];
-      return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="https://drive.google.com/thumbnail?id=' + esc(id) + '&sz=w400" alt="صورة الفاتورة" loading="lazy"></a>';
+      var id = (/[-\w]{25,}/.exec(u) || [''])[0], cf = /\/i\/f%3A/.test(u); /* 3.70: الصور الجديدة في الخادم الجديد */
+      return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + (cf ? esc(u) : 'https://drive.google.com/thumbnail?id=' + esc(id) + '&sz=w400') + '" alt="صورة الفاتورة" loading="lazy"></a>';
     }).join('') : '<span class="note" style="margin:0">لا توجد صور.</span>') + '</div>' +
     '<div class="row noprint" style="margin-top:10px"><input type="file" id="vphoto" accept="image/*" style="flex:1 1 220px"><button class="btn sec" id="vup" onclick="addInvPhoto()">رفع الصورة</button></div></div>' +
     '<div class="row noprint"><button class="btn" onclick="editInv()">تعديل الفاتورة</button><button class="btn sec" id="vpdf" onclick="invPdf()">PDF للمشاركة</button>' +
