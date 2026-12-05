@@ -305,36 +305,8 @@ onDom(function () { tblCards(); zebraCards(); });
         b.onclick = fn;
         return b;
     }
-    function tidyHeader() {
-        ;
-        var h = CFG.header();
-        if (!h)
-            return;
-        Array.prototype.forEach.call(h.querySelectorAll('button'), function (b) {
-            if (b.dataset.ui)
-                return;
-            var oc = b.getAttribute('onclick') || '', k = /refreshView/.test(oc) ? 'ref' : b.id === 'homeBtn' ? 'home' : /settings/.test(oc) ? 'set' : '';
-            if (!k)
-                return;
-            b.dataset.ui = k;
-            var lb = k === 'ref' ? 'تحديث' : k === 'home' ? 'الرئيسية' : 'الإعدادات';
-            b.title = lb;
-            b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + HIC[k] + '</svg>' + (k === 'set' ? '' : '<span class="ui-lb">' + lb + '</span>');
-        });
-    }
-    function headerBtn() {
-        tidyHeader();
-        ;
-        var h = CFG.header();
-        if (!h || h.querySelector('.ui-aa'))
-            return;
-        var b = el('<button class="ui-hbtn ui-aa" title="المظهر">Aa</button>');
-        b.onclick = lookSheet;
-        {
-            var hb = document.getElementById('homeBtn');
-            h.insertBefore(b, hb ? hb.previousElementSibling || hb : null);
-        }
-    }
+    /* 3.62: أزرار الرأس مرسومة في shell.html؛ هنا فقط ربط زر «المظهر» */
+    W.uiLook = function () { lookSheet(); };
     var LOCKM = Number(ls('ui_lock') || 10);
     function lookSheet() {
         var z = [[0.9, 'صغير'], [1, 'عادي'], [1.12, 'كبير'], [1.25, 'كبير جدًا']], d = CFG.dark(), cz = CFG.zoom();
@@ -479,9 +451,8 @@ onDom(function () { tblCards(); zebraCards(); });
     function start() {
         applySafa();
         buildNav();
-        headerBtn();
         animView();
-        onDom(function () { sync(); headerBtn(); fixVp(); if (nav && !document.documentElement.contains(nav)) {
+        onDom(function () { sync(); fixVp(); if (nav && !document.documentElement.contains(nav)) {
             nav = null;
             buildNav();
         } });

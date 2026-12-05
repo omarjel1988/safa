@@ -163,18 +163,7 @@
     }
     /* ================= 4) البحث الموحّد السريع ================= */
     var ICON_S = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-    function searchBtn() {
-        var h = document.querySelector('header .hb');
-        if (!h || h.querySelector('.u3-sbtn'))
-            return;
-        var anchor = h.querySelector('.ui-share') || h.querySelector('.ui-aa');
-        if (!anchor)
-            return;
-        var b = el('<button class="ui-hbtn u3-sbtn" title="بحث سريع في كل شيء">' + ICON_S + '</button>');
-        b.onclick = quickSearch;
-        h.insertBefore(b, anchor);
-    }
-    onDom(searchBtn);
+    W.uiQuickSearch = function () { quickSearch(); }; /* 3.62: الزر في shell.html */
     function quickSearch() {
         var o = sheet('🔍 بحث سريع في كل شيء', [], '<input class="u3-in" id="u3-sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="' + ('مورد، صنف، رقم فاتورة، بيان، مبلغ…') + '"><div class="u3-res" id="u3-sr"></div>');
         var inp = o.querySelector('#u3-sq'), res = o.querySelector('#u3-sr'), tm = 0, seq = 0;

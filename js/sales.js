@@ -20,7 +20,6 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   /* الجوال: بطاقتان في كل صف */
   '@media (max-width:600px){.scards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sacc{padding:10px}.sacc .n{font-size:14px;overflow-wrap:anywhere}.sacc .bal{font-size:17px;margin:4px 0}.sacc .m{font-size:11px;flex-direction:column;gap:1px}}' +
   '</style>');
-$('#homeBtn').insertAdjacentHTML('beforebegin', '<button onclick="go(\'settings\')" title="الإعدادات">⚙︎</button>');
 
 ICON.r = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
 var MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];

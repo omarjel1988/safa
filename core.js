@@ -989,28 +989,12 @@
     return Promise.resolve();
   }
   function cAct(o, okMsg) { return cApi(o).then(function (j) { if (!j || !j.ok) throw new Error((j && j.err) || 'تعذّر'); if (okMsg && W.toast) W.toast(okMsg, 'ok'); return commLoad(true); }).catch(function (e) { if (W.toast) W.toast(e.message || 'تعذّر الاتصال', 'err'); }); }
-  /* زر 💬 في الرأس مع عدد غير المقروء */
-  function cBtn() {
-    if (LAPP !== 'safa') return; var hb = document.querySelector('header .hb'); if (!hb || hb.querySelector('.cm-btn')) return;
-    var anc = hb.querySelector('.u3-sbtn') || hb.querySelector('.ui-share') || hb.querySelector('.ui-aa'); if (!anc) return;
-    var b = document.createElement('button'); b.className = 'ui-hbtn cm-btn'; b.title = 'الرسائل والمهام والملاحظات'; b.style.position = 'relative';
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="cm-n" style="position:absolute;top:-4px;left:-4px;background:#E53935;color:#fff;border-radius:9px;font-size:11px;min-width:17px;height:17px;line-height:17px;padding:0 4px;display:none;font-weight:800"></span>';
-    b.onclick = function () { commOpen(); }; hb.insertBefore(b, anc); cBadge();
-  }
+
   /* 3.51: ترتيب الشريط العلوي (الصفاء) — يبقى ظاهرًا: الرئيسية، البحث، التواصل، وزر «⋯» يجمع الباقي (تحديث، الإعدادات، المظهر، عرض أفقي، طباعة ومشاركة).
      الأزرار الأصلية تبقى في الصفحة مخفية حتى تعمل وظائفها كما هي، والقائمة تضغطها نيابةً عنك. */
   var HBM = [['[data-ui="ref"]', 'تحديث البيانات'], ['[data-ui="set"]', 'الإعدادات'], ['.ui-aa', 'المظهر وحجم الخط'], ['.ui-rot', 'عرض أفقي'], ['.ui-share', 'طباعة ومشاركة']];
-  function hbTidy() {
-    if (LAPP !== 'safa') return; var hb = document.querySelector('header .hb'); if (!hb) return;
-    if (!document.getElementById('hbm-css')) { var st = document.createElement('style'); st.id = 'hbm-css'; st.textContent = '.hb .hbm-hid{display:none!important}.hbm-sheet{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.35)}.hbm-sheet .bx{position:absolute;top:58px;left:10px;background:#fff;color:#1d2733;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px;padding:6px;font:600 15px Cairo,-apple-system,sans-serif}.hbm-sheet button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-align:right;cursor:pointer}.hbm-sheet button:hover{background:#f1f4f8}.hbm-sheet svg{width:20px;height:20px;flex:none}.hbm-sheet .ic{width:22px;text-align:center;flex:none;font-weight:900}body.dark .hbm-sheet .bx,html.dark .hbm-sheet .bx{background:#1e2733;color:#e8edf3}body.dark .hbm-sheet button:hover{background:#2a3644}'; document.head.appendChild(st); }
-    HBM.forEach(function (m) { var b = hb.querySelector(m[0]); if (b && !b.classList.contains('hbm-hid')) b.classList.add('hbm-hid'); });
-    if (!hb.querySelector('.hbm-more')) {
-      var mb = document.createElement('button'); mb.type = 'button'; mb.className = 'ui-hbtn hbm-more'; mb.title = 'المزيد';
-      mb.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" style="vertical-align:-4px"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>';
-      mb.onclick = hbMenu;
-      var home = hb.querySelector('#homeBtn'); hb.insertBefore(mb, home || null);
-    }
-  }
+  /* 3.62: الأزرار في shell.html؛ هنا الأنماط وقائمة «⋯» فقط */
+  if (LAPP === 'safa' && !document.getElementById('hbm-css')) { var hst = document.createElement('style'); hst.id = 'hbm-css'; hst.textContent = '.hb .hbm-hid{display:none!important}.hbm-sheet{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.35)}.hbm-sheet .bx{position:absolute;top:58px;left:10px;background:#fff;color:#1d2733;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px;padding:6px;font:600 15px Cairo,-apple-system,sans-serif}.hbm-sheet button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-align:right;cursor:pointer}.hbm-sheet button:hover{background:#f1f4f8}.hbm-sheet svg{width:20px;height:20px;flex:none}.hbm-sheet .ic{width:22px;text-align:center;flex:none;font-weight:900}body.dark .hbm-sheet .bx,html.dark .hbm-sheet .bx{background:#1e2733;color:#e8edf3}body.dark .hbm-sheet button:hover{background:#2a3644}'; (document.head || document.documentElement).appendChild(hst); }
   function hbMenu() {
     var hb = document.querySelector('header .hb'); if (!hb) return;
     var o = document.createElement('div'); o.className = 'hbm-sheet';
@@ -1025,8 +1009,6 @@
     o.onclick = function (e) { if (e.target === o) o.remove(); };
     document.body.appendChild(o);
   }
-  /* 3.60: كان فحصًا دوريًا (كل 0.8 و1.5 ث)؛ صار يعمل فقط عند تغيّر الصفحة عبر المراقب الموحّد onDom، بعد إضافة أزرار الرأس الأخرى */
-  (function hbHook() { if (LAPP !== 'safa') return; if (W.onDom) W.onDom(function () { cBtn(); hbTidy(); }); else setTimeout(hbHook, 150); })();
   function cBadge() { var n = CM.items.filter(cUnread).length, s = document.querySelector('.cm-n'); if (s) { s.textContent = n > 99 ? '99+' : n; s.style.display = n ? 'inline-block' : 'none'; } }
   /* ---------- مركز التواصل ---------- */
   var CTABS = [['msg', '💬 الرسائل'], ['task', '📋 المهام'], ['note', '📝 الملاحظات'], ['board', '📌 اللوحة'], ['shift', '🔁 الورديات']];
@@ -1179,7 +1161,8 @@
   }
   if (/#comm/.test(location.hash)) setTimeout(function () { commOpen(); }, 2500);
   setTimeout(function () { commLoad(true); }, 2000);
-  W.RT = { notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, asm: asmShell, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  (function b0(n) { if (document.querySelector('.cm-n')) cBadge(); else if (n) setTimeout(function () { b0(n - 1); }, 300); })(10); /* 3.62: العدد من النسخة المحفوظة فور الفتح */
+  W.RT = { hbMenu: hbMenu, notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, asm: asmShell, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
 /* 3.58: النوافذ المنبثقة فوق الكيبورد — نقيس الجزء الظاهر من الشاشة (visualViewport) ونرفع أسفل النافذة بقدر الكيبورد،
    ونصغّر أقصى ارتفاعها، ونُظهر الحقل المركَّز في الوسط. يخص النوافذ فقط (لا الشريط السفلي ولا الصفحة). */

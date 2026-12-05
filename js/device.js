@@ -263,18 +263,7 @@
                 } }]
         ], '<div style="color:#8796A5;font-size:13px;margin-bottom:10px">تُطبع أو تُشارك الصفحة المفتوحة حاليًا كما تظهر أمامك (مع الفلاتر).</div>');
     }
-    function headerBtns() {
-        var h = document.querySelector('header .hb');
-        if (!h || h.querySelector('.ui-share'))
-            return;
-        var aa = h.querySelector('.ui-aa');
-        if (!aa)
-            return;
-        var b = el('<button class="ui-hbtn ui-share" title="طباعة ومشاركة"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M4 12v8h16v-8"/><path d="M12 3v12M7 8l5-5 5 5"/></svg></button>');
-        b.onclick = shareSheet;
-        h.insertBefore(b, aa);
-    }
-    onDom(headerBtns);
+    W.uiShareSheet = function () { shareSheet(); }; /* 3.62: الزر في shell.html */
     /* العرض الأفقي دون تفعيل الدوران التلقائي في الجوال: ملء الشاشة ثم قفل الاتجاه أفقيًا (أندرويد)؛ الضغط مرة ثانية يرجع للعمودي */
     function rotOn() { return !!(document.fullscreenElement && screen.orientation && /landscape/.test(screen.orientation.type)); }
     function rotIcon(b) { b.classList.toggle('on', rotOn()); b.title = rotOn() ? 'رجوع للوضع العمودي' : 'عرض أفقي'; }
@@ -290,19 +279,14 @@
             .then(function () { return so.lock('landscape'); })
             .catch(function () { if (document.fullscreenElement) document.exitFullscreen().catch(function () { /* */ }); msg('تعذّر تدوير الشاشة على هذا الجهاز', true); });
     }
-    function rotBtn() {
-        if (!(screen.orientation && screen.orientation.lock) || !matchMedia('(pointer:coarse)').matches)
-            return;
-        var aa = document.querySelector('header .ui-aa');
-        if (!aa || aa.parentElement.querySelector('.ui-rot'))
-            return;
-        var b = el('<button class="ui-hbtn ui-rot" title="عرض أفقي"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3h4a4 4 0 0 1 4 4"/><path d="M14 5l2 2-2 2"/></svg></button>');
-        b.onclick = function () { rotToggle(b); };
-        aa.parentElement.insertBefore(b, aa);
+    /* 3.62: زر العرض الأفقي في shell.html؛ يُحذف إن لم يدعمه الجهاز (فلا يظهر في قائمة «⋯») */
+    W.uiRot = function (b) { rotToggle(b); };
+    (function () {
+        var b = document.querySelector('header .ui-rot'); if (!b) return;
+        if (!(screen.orientation && screen.orientation.lock) || !matchMedia('(pointer:coarse)').matches) { b.remove(); return; }
         document.addEventListener('fullscreenchange', function () { rotIcon(b); });
         rotIcon(b);
-    }
-    onDom(rotBtn);
+    })();
     /* صفوف «الدخول ببصمة الوجه» و«القفل التلقائي بعد» — تُعرض في صفحة «الإعدادات» (W.uiBioRows(box)) */
     W.uiBioRows = function (bx) {
         if (!bx) return;
