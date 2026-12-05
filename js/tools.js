@@ -925,6 +925,7 @@ function bootApp() {
   $('#view').innerHTML = SPIN;
   reboot(function () {
     go('home');
+    setTimeout(wnCheck, 1500);
     SUP.prefetch();
     setTimeout(qPrefetch, 2500);
     setTimeout(function () { call('webAutoBackup').then(function (r) { if (r && r.done) toast('تم حفظ نسخة احتياطية أسبوعية تلقائيًا', 'ok'); }).catch(function () { /* */ }); }, 5000);

@@ -342,7 +342,8 @@ function renderSettings() {
     '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="saveMyPass()">تغيير كلمة المرور</button><button class="btn warn" onclick="logoutMe()">🚪 تسجيل الخروج</button></div></div>' +
     '<div class="card"><h2>🛡️ الأمان والنظام</h2><div id="sbio"></div>' +
     (!B.me || B.me.admin ? '<div class="srw"><b>🔐 الأجهزة المتصلة والأمان</b><button class="btn sec sm" onclick="uiDev()">عرض</button></div>' : '') +
-    '<div class="srw"><b>🛠 حالة النظام</b><button class="btn sec sm" onclick="uiSys()">فتح</button></div></div>' +
+    '<div class="srw"><b>🛠 حالة النظام</b><button class="btn sec sm" onclick="uiSys()">فتح</button></div>' +
+    '<div class="srw"><b>✨ ما الجديد (الإصدار ' + esc(window.APP_VER) + ')</b><button class="btn sec sm" onclick="whatsNew(CHANGES,\'✨ سجل التحديثات\')">عرض</button></div></div>' +
     (B.me && !B.me.admin ? '' : '<div class="card"><h2>👥 المستخدمون والصلاحيات</h2><p class="sub">أضف مستخدمين وحدد لكل واحد ما يرى وما يضيف وما يعدّل وما يحذف في كل قسم. كل عملية تُسجَّل باسم من قام بها.</p><div id="ulist"><div class="muted">جارٍ التحميل…</div></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="userPop()">＋ مستخدم جديد</button><button class="btn sec" onclick="auditPop()">📜 سجل العمليات</button></div></div>') +
     '<div class="card' + (se ? '' : ' hide') + '"><h2>النسخ الاحتياطي</h2><p class="sub">نسخة تلقائية كل أسبوع من الملفين بصيغة Excel في مجلد «نسخ احتياطية - مكتبة الصفاء» على Drive، ويُحتفظ بآخر 10 نسخ لكل ملف.</p>' +
@@ -534,3 +535,34 @@ function backupNow() {
 }
 
 
+/* ---------- 3.59 ما الجديد: ملخص التعديلات يظهر مرة بعد كل تحديث (عند الدخول)، وفي الإعدادات ←  «ما الجديد» ----------
+   مع كل إصدار ظاهر أضف عنصرًا في أول CHANGES (الأحدث أولًا). */
+var CHANGES = [
+  { v: '3.59', d: '2026-12-05', t: 'ما الجديد', i: ['بعد كل تحديث يظهر هذا الملخص مرة واحدة عند الدخول، برقم الإصدار وقائمة التعديلات', 'تجده دائمًا في الإعدادات ← «ما الجديد»'] },
+  { v: '3.58', d: '2026-12-05', t: 'النوافذ والكيبورد', i: ['النوافذ المنبثقة ترتفع فوق الكيبورد فتبقى أزرار الحفظ ظاهرة', 'الحقل الذي تكتب فيه يظهر في وسط النافذة'] },
+  { v: '3.57', d: '2026-12-05', t: 'واجهة البيع بنمط الكاشير', i: ['مربعات الأصناف بالأقسام و«الأكثر مبيعًا» — اضغط للإضافة', 'على الآيباد: الفاتورة على الجانب وتبقى ظاهرة', 'زر «الدفع»: المبلغ المستلم بأزرار سريعة ولوحة أرقام، والباقي للزبون يُحسب تلقائيًا', 'حفظ مع طباعة إيصال أو إرسال واتساب', '«تعليق» فاتورة والبدء بغيرها ثم إعادتها من «المعلّقة»'] },
+  { v: '3.56', d: '2026-12-05', t: 'إصلاح', i: ['لم تعد رسالة «تحديث جديد متاح» تظهر باستمرار'] },
+  { v: '3.55', d: '2026-12-05', t: 'تحسينات داخلية', i: ['تخزين المبيعات في الخادم صار يتسع للنمو دون بطء', 'تنظيم ملفات التطبيق — بلا تغيير في الشكل'] },
+  { v: '3.51', d: '2026-12-04', t: 'الشريط العلوي', i: ['الرئيسية والبحث والتواصل ظاهرة، وباقي الأزرار في قائمة «⋯»'] },
+  { v: '3.50', d: '2026-12-04', t: 'التواصل والملاحظات', i: ['زر 💬 في الأعلى بعدد الرسائل غير المقروءة', 'رسائل بين المستخدمين، ومهام تُسند لشخص وتُعلَّم عند الإنجاز', 'ملاحظات على الفواتير والأصناف والموردين وفواتير البيع، مع إشارة @ لتنبيه شخص', 'لوحة إعلانات في الرئيسية', 'تسليم الوردية: ملخص يُترك للمستخدم التالي', 'يعمل دون اتصال ويُرسل عند عودته'] }
+];
+function wnCmp(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; }
+function whatsNew(L, title) {
+  if (!L || !L.length || $('#wnpop')) return;
+  var o = document.createElement('div'); o.className = 'dpop'; o.id = 'wnpop';
+  o.innerHTML = '<div class="dbox" style="max-width:520px"><div class="dhd"><button onclick="this.closest(\'.dpop\').remove()" aria-label="إغلاق">✕</button><b>' + esc(title || ('✨ الجديد في الإصدار ' + L[0].v)) + '</b><span style="min-width:40px"></span></div><div class="dbd">' +
+    L.map(function (x, k) {
+      return '<div style="' + (k ? 'margin-top:14px;padding-top:12px;border-top:1px dashed var(--bd)' : '') + '"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="background:var(--c);color:#fff;border-radius:99px;padding:2px 10px;font-weight:800;font-size:13px">' + esc(x.v) + '</span><b style="font-size:16px">' + esc(x.t) + '</b><span class="muted" style="margin-inline-start:auto;font-size:12px">' + esc(x.d) + '</span></div>' +
+        '<ul style="margin:0;padding-inline-start:20px;line-height:1.9">' + x.i.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>';
+    }).join('') + '<button class="btn grn" style="width:100%;margin-top:16px" onclick="this.closest(\'.dpop\').remove()">تم</button></div></div>';
+  o.onclick = function (e) { if (e.target === o) o.remove(); };
+  document.body.appendChild(o);
+}
+function wnCheck() {
+  var K = 'safa_wn_seen', seen; try { seen = localStorage.getItem(K); } catch (e) { return; }
+  if (seen === window.APP_VER) return;
+  var L = seen ? CHANGES.filter(function (x) { return wnCmp(x.v, seen) > 0 && wnCmp(x.v, window.APP_VER) <= 0; })
+    : CHANGES.filter(function (x) { return x.v === '3.50'; }); /* أول مرة (3.59): تجربة بملخص إصدار التواصل والملاحظات بطلب المستخدم */
+  try { localStorage.setItem(K, window.APP_VER); } catch (e) { /* */ }
+  if (L.length) whatsNew(L.slice(0, 6), seen ? null : '✨ الجديد في الإصدار 3.50 (تجربة)');
+}
