@@ -1,5 +1,5 @@
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '3.72';
+window.APP_VER = '3.73';
 /* 3.60: نُقل من layout.js إلى أول الصفحة ليستخدمه كل الكود (مراقب الصفحة الوحيد) */
 /* مراقب واحد للصفحة: يشغّل دوال التحديث فور تغيّر محتوى الصفحة (قبل الرسم) بدل الفحص الدوري */
 window.onDom = (function () {
@@ -469,7 +469,7 @@ function addItem() {
 }
 function fillCodes() {
   var b = $('#afill'); busy(b, true);
-  call('webFillCodes').then(function (r) {
+  call('webFillCodes', {}).then(function (r) {
     busy(b, false); toast(r.msg, 'ok'); reboot(function () { loadItems(); });
   }).catch(function (e) { busy(b, false); toast(errMsg(e), 'err'); });
 }
