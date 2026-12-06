@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.36';
+window.APP_VER = '1.37';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -921,11 +921,19 @@ function paperParse(s, amt) {
 /* ===== الإصدار 9: أسعار المكربن واللاصق والماعون بسعر الوحدة ===== */
 const PTYPES9 = ['بطال', 'كلاسية', 'بريستول', 'دوبلكس', 'SBS', 'مكربن', 'لاصق', 'ماعون'].map(o => '<option>' + o + '</option>').join('');
 const ufmt = n => n == null || n === '' ? '' : Number(n) < 10 ? String(Math.round(Number(n) * 10000) / 10000) : fmt(n);
+/* 1.37: النوع قائمة منسدلة مميزة، والنتائج تُعرض فور الاختيار (بلا زر «عرض») */
+function typeSel(id, fn) {
+  const L = ['بطال', 'كلاسية', 'بريستول', 'دوبلكس', 'SBS', 'مكربن', 'لاصق', 'ماعون'];
+  (S.ptypes || []).forEach(r => { if (r && r[1] && L.indexOf(r[1]) < 0) L.push(r[1]); });
+  return `<select id='${id}' class='tsel' onchange='${fn}()'><option value=''>كل الأنواع</option>${L.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+}
+var GRT = null; function gramRun(fn) { clearTimeout(GRT); GRT = setTimeout(fn, 450); }
 async function price() {
+  await boot();
   $('#view').innerHTML = `<h2>أسعار الورق</h2><div class='card noprint'><div class='form'>
-    <div><label>النوع</label><input id='pt' list='ptypes2' placeholder='الكل'><datalist id='ptypes2'>${PTYPES9}</datalist></div>
-    <div><label>الغرام</label><input id='pg' type='number' placeholder='الكل'></div>
-    <div class='btns'><button class='btn' onclick='runPrice()'>عرض</button><button class='btn sec' onclick='window.print()'>طباعة</button></div></div>
+    <div><label>النوع</label>${typeSel('pt', 'runPrice')}</div>
+    <div><label>الغرام</label><input id='pg' type='number' inputmode='numeric' placeholder='الكل' oninput='gramRun(runPrice)'></div>
+    <div class='btns'><button class='btn sec' onclick='window.print()'>طباعة</button></div></div>
     <p class='mut' style='margin:10px 0 0'>الورق العادي بسعر الطن. المكربن بسعر العلبة، واللاصق بسعر الطبق، والماعون بسعر الماعون.</p></div><div id='prr'></div>`;
   runPrice();
 }
@@ -945,10 +953,11 @@ async function runPrice() {
   S.after = runPrice;
 }
 async function cmp() {
+  await boot();
   $('#view').innerHTML = `<h2>مقارنة الموردين</h2><div class='card noprint'><div class='form'>
-    <div><label>النوع</label><input id='ct' list='ptypes3' placeholder='الكل'><datalist id='ptypes3'>${PTYPES9}</datalist></div>
-    <div><label>الغرام</label><input id='cgm' type='number' placeholder='الكل'></div>
-    <div class='btns'><button class='btn' onclick='runCmp()'>عرض</button><button class='btn sec' onclick='window.print()'>طباعة</button></div></div>
+    <div><label>النوع</label>${typeSel('ct', 'runCmp')}</div>
+    <div><label>الغرام</label><input id='cgm' type='number' inputmode='numeric' placeholder='الكل' oninput='gramRun(runCmp)'></div>
+    <div class='btns'><button class='btn sec' onclick='window.print()'>طباعة</button></div></div>
     <p class='mut' style='margin:10px 0 0'>لكل نوع وغرام: آخر سعر عند كل مورد وتاريخه، مرتبة من الأرخص. الأخضر هو صاحب أرخص آخر سعر.</p></div><div id='cr'></div>`;
   S.pidx = null; runCmp();
 }
@@ -1008,7 +1017,7 @@ function go(p) {
 }
 /* تجميع الأقسام (1.10): 6 أزرار في الشريط السفلي، وداخل كل مجموعة أزرار فرعية أعلى الصفحة */
 var GRP = [['الرئيسية', 'home', ['dash']], ['إدخال', 'plus', ['entry', 'rcpt']], ['الحسابات', 'users', ['accts', 'stmt', 'match']],
-  ['التقارير', 'chart', ['month', 'year', 'aging']], ['الأسعار', 'tag', ['price', 'cmp']], ['المزيد', 'gear', ['sett', 'arch', 'logp']]];
+  ['التقارير', 'chart', ['month', 'year', 'aging']], ['الأسعار', 'tag', ['price', 'cmp']]]; /* 1.37: «المزيد» صار في قائمة ⋯ أعلى الصفحة */
 function grpPages(g) { return g[2].filter(p => document.querySelector(`#nav button[data-p='${p}']`)); }
 function grpOf(p) { return GRP.find(g => g[2].includes(p)); }
 function navLbl(p) { const b = document.querySelector(`#nav button[data-p='${p}']`); return b ? b.textContent.trim() : p; }
@@ -1197,6 +1206,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .seg{display:inline-flex;border:1px solid var(--p);border-radius:9px;overflow:hidden;margin:4px 0 4px 10px}.seg button{border:0;background:transparent;color:var(--p);padding:8px 14px;font:inherit;cursor:pointer}
 .seg button.on{background:var(--p);color:#fff}.lkr{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:6px 0}.lkr b{min-width:90px}
 .mrg td{padding:6px}.mrg input{width:auto}
+.tsel{background:#fff4e0;border:2px solid #e8a33d;color:#7a4a00;font-weight:700;border-radius:9px}.tsel:focus{outline:none;box-shadow:0 0 0 3px rgba(232,163,61,.3)}body.dark .tsel{background:#3a2a10;color:#ffd79a;border-color:#c98a2b}
 body.dark{--bg:#0e181b;--card:#15242a;--line:#28393f;--soft:#1d3138;--txt:#e2edef;--mut:#9cb1b6}
 body.dark .tw,body.dark #ov .box,body.dark .ch{background:var(--card)}
 body.dark td{border-top-color:#22343a}body.dark tr:nth-child(even) td{background:#192b31}
@@ -1319,15 +1329,7 @@ boot = async function () {
   S.ptypes = b.ptypes || []; S.pinOn = b.pin ? 1 : 0;
   applyPTc();
 };
-function addTypeOpts() {
-  ['ptypes2', 'ptypes3'].forEach(id => {
-    const d = document.getElementById(id); if (!d) return;
-    (S.ptypes || []).forEach(r => { if (![...d.options].some(o => o.value === r[1])) d.insertAdjacentHTML('beforeend', `<option>${esc(r[1])}</option>`); });
-  });
-}
-const price10 = price, cmp10 = cmp;
-price = async function () { const p = price10(); addTypeOpts(); return p; };
-cmp = async function () { const p = cmp10(); addTypeOpts(); return p; };
+
 
 /* ---------- صفحة الإعدادات ---------- */
 const sett10 = sett;
@@ -1352,8 +1354,28 @@ sett = async function () {
       <div id='cologo' style='margin-top:10px'></div><div class='btns' style='margin-top:12px'><button class='btn' onclick='saveCo()'>حفظ بيانات المنشأة</button></div></div>
     <div class='card'><h2>رمز الدخول</h2><div id='pinb'></div></div>
     <div class='card'><h2>المظهر</h2><p class='mut'>يُحفظ على هذا الجهاز فقط.</p><div id='lkb'></div></div>`);
-  drawAccList(); loadPT(); loadCo(); drawPin(); drawLook();
+  drawAccList(); loadPT(); loadCo(); drawPin(); drawLook(); settFilter();
 };
+/* 1.37: الإعدادات موزعة على قائمة «⋯» (مثل الصفاء 3.86) — كل مجموعة تُعرض وحدها */
+var SETPG = 'acc';
+function setGroups() {
+  window.logoutLbl = S.pinOn ? 'قفل التطبيق' : ''; window.logoutIc = '🔒';
+  return [['acc', '👥', 'الحسابات'], ['paper', '📄', 'أنواع الورق والمنشأة'], ['sec', '🛡️', 'الأمان والنظام'], ['bak', '💾', 'النسخ الاحتياطي'], ['arch', '🗄️', 'الأرشيف السنوي'], ['logp', '📜', 'سجل العمليات']];
+}
+function openSet(k) { if (k === 'arch' || k === 'logp') { go(k); return; } SETPG = k; if (S.page === 'sett') settFilter(); else go('sett'); window.scrollTo(0, 0); }
+function logoutMe() { lockNow(); }
+const CARDG = [[/^إدارة الحسابات/, 'acc'], [/^أنواع الورق|^بيانات المنشأة/, 'paper'], [/^النسخ الاحتياطي/, 'bak'], [/^الأرشيف/, 'x']];
+function settFilter() {
+  const V = $('#view'); if (!V || S.page !== 'sett') return;
+  const g = setGroups().find(x => x[0] === SETPG) || setGroups()[0], t = V.querySelector(':scope > h2');
+  if (t && t.textContent !== g[2]) t.textContent = g[2];
+  V.querySelectorAll(':scope > .card').forEach((c, i) => {
+    const h = (c.querySelector('h2') || {}).textContent || '', m = CARDG.find(x => x[0].test(h.trim()));
+    const k = i === 0 && !c.querySelector('h2') ? 'acc' : m ? m[1] : 'sec', show = k === SETPG;
+    if ((c.style.display === 'none') === show) c.style.display = show ? '' : 'none';
+  });
+}
+(function w() { if (window.onDom) onDom(settFilter); else setTimeout(w, 200); })();
 
 /* إدارة الحسابات */
 function drawAccList() {
@@ -1959,7 +1981,14 @@ onDom(function () { tblCards(); zebraCards(); });
         ghHome();
     }
     function ghHome() { var b = document.querySelector('.ui-hgrp [data-ui="home"]'), S = g('S'); if (b)
-        b.classList.toggle('hide', !S || S.page === 'dash'); }
+        b.classList.toggle('hide', !S || S.page === 'dash'); ghHbm(); }
+    /* 1.37: مثل الصفاء — يبقى ظاهرًا: البحث و«⋯» والرئيسية؛ الباقي (تحديث، الإعدادات، المظهر، المشاركة، العرض الأفقي) في قائمة «⋯» */
+    function ghHbm() {
+        var h = document.querySelector('header .top .ui-hgrp'); if (!h) return;
+        Array.prototype.forEach.call(h.querySelectorAll('[data-ui="ref"],[data-ui="set"],.ui-aa,.ui-share,.ui-rot'), function (b) { b.classList.add('hbm-hid'); });
+        if (!h.querySelector('.ui-more')) { var m = hbtn('more', 'المزيد', function () { if (W.RT && W.RT.hbMenu) W.RT.hbMenu(); }); m.classList.add('ui-more'); m.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>'; var home = h.querySelector('[data-ui="home"]'); h.insertBefore(m, home || null); }
+    }
+    onDom(ghHbm);
     function tidyHeader() {
         return tidyGh();
         var h = CFG.header();
