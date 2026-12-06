@@ -622,6 +622,15 @@
     };
     document.body.appendChild(b);
   }
+  /* 3.88 / غدق 1.38: بعد التحديث أو إعادة التحميل يعود التطبيق لنفس الصفحة (لا للرئيسية) */
+  W.addEventListener('pagehide', function () {
+    try {
+      var ev = function (x) { try { return (0, eval)(x); } catch (e) { return ''; } };
+      var p = APP.mode === 'ghadaq' ? ev('typeof S!=="undefined"&&S.page') : W.CUR, cur = APP.mode === 'ghadaq' ? ev('typeof S!=="undefined"&&S.cur') : '', sp = ev('typeof SETPG!=="undefined"&&SETPG');
+      if (p) sessionStorage.setItem('rt_pg_' + LAPP, JSON.stringify({ p: p, cur: cur || '', sp: sp || '', t: Date.now() }));
+    } catch (e) { /* */ }
+  });
+  function lastPg() { try { var x = JSON.parse(sessionStorage.getItem('rt_pg_' + LAPP) || 'null'); sessionStorage.removeItem('rt_pg_' + LAPP); return x && x.p && Date.now() - x.t < 600000 ? x : null; } catch (e) { return null; } }
   setInterval(checkShell, 300000);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
@@ -1209,7 +1218,7 @@
   if (/#comm/.test(location.hash)) setTimeout(function () { commOpen(); }, 2500);
   setTimeout(function () { commLoad(true); }, 2000);
   (function b0(n) { if (document.querySelector('.cm-n')) cBadge(); else if (n) setTimeout(function () { b0(n - 1); }, 300); })(10); /* 3.62: العدد من النسخة المحفوظة فور الفتح */
-  W.RT = { hbMenu: hbMenu, notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, asm: asmShell, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
+  W.RT = { lastPg: lastPg, hbMenu: hbMenu, notes: notes, notesBtn: notesBtn, commOpen: commOpen, homeComm: homeComm, maintCard: maintCard, undoPop: undoPop, undoCard: undoCard, pricesCard: pricesCard, share: share, shareBox: shareBox, pushCard: pushCard, spin: spin, navPush: navPush, gateHead: gateHead, greet: greet, dateLine: dateLine, dateHtml: dateHtml, userName: userName, setUserName: setUserName, call: call, sync: sync, kget: kget, kset: kset, asm: asmShell, post: post, M: M, out: function () { return OUT.slice(); }, clearCache: clearCache, countCache: countCache };
 })();
 /* 3.58: النوافذ المنبثقة فوق الكيبورد — نقيس الجزء الظاهر من الشاشة (visualViewport) ونرفع أسفل النافذة بقدر الكيبورد،
    ونصغّر أقصى ارتفاعها، ونُظهر الحقل المركَّز في الوسط. يخص النوافذ فقط (لا الشريط السفلي ولا الصفحة). */

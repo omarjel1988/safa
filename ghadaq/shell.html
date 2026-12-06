@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.37';
+window.APP_VER = '1.38';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1552,7 +1552,7 @@ function drawLook() {
 }
 function setLook(d) { S.dark = !!d; lsSet('gh_dark', d ? '1' : '0'); applyLook(); drawLook(); }
 function setZoom(z) { S.zoom = z; lsSet('gh_zoom', String(z)); applyLook(); drawLook(); }
-go('dash');
+(function () { /* 1.38: نفس الصفحة بعد التحديث */ var lp = window.RT && RT.lastPg ? RT.lastPg() : null; if (lp && lp.sp) SETPG = lp.sp; if (lp && lp.cur) S.cur = lp.cur; try { go(lp && lp.p ? lp.p : 'dash'); } catch (e) { go('dash'); } })();
 /* لوحة أرقام لكل خانات المبالغ والأرقام (وفي الآيباد: لوحة أرقام خاصة داخل التطبيق) */
 (function () {
   var RX = /مبلغ|المبالغ|صادر|وارد|مقبوض|مدفوع|ذمم|سعر|كمي|رصيد|إجمالي|اجمالي|صرف|كيلو|غرام|طبق|طن|خصم|قيمة|حد/;

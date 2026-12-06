@@ -895,7 +895,9 @@ document.head.insertAdjacentHTML('beforeend', '<style>.rqg{display:grid;grid-tem
 function bootApp() {
   $('#view').innerHTML = SPIN;
   reboot(function () {
-    go('home');
+    var lp = window.RT && RT.lastPg ? RT.lastPg() : null; /* 3.88: نفس الصفحة بعد التحديث */
+    if (lp && lp.sp) SETPG = lp.sp;
+    try { go(lp && lp.p ? lp.p : 'home'); } catch (e) { go('home'); }
     setTimeout(wnCheck, 1500);
     SUP.prefetch();
     setTimeout(qPrefetch, 2500);
