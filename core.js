@@ -1015,18 +1015,23 @@
      الأزرار الأصلية تبقى في الصفحة مخفية حتى تعمل وظائفها كما هي، والقائمة تضغطها نيابةً عنك. */
   var HBM = [['[data-ui="ref"]', 'تحديث البيانات'], ['[data-ui="set"]', 'الإعدادات'], ['.ui-aa', 'المظهر وحجم الخط'], ['.ui-rot', 'عرض أفقي'], ['.ui-share', 'طباعة ومشاركة']];
   /* 3.62: الأزرار في shell.html؛ هنا الأنماط وقائمة «⋯» فقط */
-  if (LAPP === 'safa' && !document.getElementById('hbm-css')) { var hst = document.createElement('style'); hst.id = 'hbm-css'; hst.textContent = '.hb .hbm-hid{display:none!important}.hbm-sheet{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.35)}.hbm-sheet .bx{position:absolute;top:58px;left:10px;background:#fff;color:#1d2733;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px;padding:6px;font:600 15px Cairo,-apple-system,sans-serif}.hbm-sheet button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-align:right;cursor:pointer}.hbm-sheet button:hover{background:#f1f4f8}.hbm-sheet svg{width:20px;height:20px;flex:none}.hbm-sheet .ic{width:22px;text-align:center;flex:none;font-weight:900}body.dark .hbm-sheet .bx,html.dark .hbm-sheet .bx{background:#1e2733;color:#e8edf3}body.dark .hbm-sheet button:hover{background:#2a3644}'; (document.head || document.documentElement).appendChild(hst); }
+  if (LAPP === 'safa' && !document.getElementById('hbm-css')) { var hst = document.createElement('style'); hst.id = 'hbm-css'; hst.textContent = '.hbm-hr{height:1px;background:#E3E8EE;margin:4px 8px}.hbm-sheet button.hbm-out{background:#C62828;color:#fff;justify-content:center;margin-top:8px;font-weight:700}.hbm-sheet button.hbm-out:hover{background:#B71C1C}.hbm-sheet .bx{max-height:calc(100vh - 80px);overflow:auto}.hb .hbm-hid{display:none!important}.hbm-sheet{position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.35)}.hbm-sheet .bx{position:absolute;top:58px;left:10px;background:#fff;color:#1d2733;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);min-width:220px;padding:6px;font:600 15px Cairo,-apple-system,sans-serif}.hbm-sheet button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:11px 12px;border-radius:10px;font:inherit;color:inherit;text-align:right;cursor:pointer}.hbm-sheet button:hover{background:#f1f4f8}.hbm-sheet svg{width:20px;height:20px;flex:none}.hbm-sheet .ic{width:22px;text-align:center;flex:none;font-weight:900}body.dark .hbm-sheet .bx,html.dark .hbm-sheet .bx{background:#1e2733;color:#e8edf3}body.dark .hbm-sheet button:hover{background:#2a3644}'; (document.head || document.documentElement).appendChild(hst); }
   function hbMenu() {
     var hb = document.querySelector('header .hb'); if (!hb) return;
     var o = document.createElement('div'); o.className = 'hbm-sheet';
     var bx = document.createElement('div'); bx.className = 'bx'; o.appendChild(bx);
-    HBM.forEach(function (m) {
+    var add = function (ic, t, fn, cls) { var it = document.createElement('button'); it.type = 'button'; if (cls) it.className = cls; it.innerHTML = '<span class="ic">' + ic + '</span><span>' + t + '</span>'; it.onclick = function () { o.remove(); fn(); }; bx.appendChild(it); };
+    var SG = typeof W.setGroups === 'function' ? W.setGroups() : null; /* 3.86: مجموعات الإعدادات في القائمة */
+    HBM.forEach(function (m, i) {
+      if (SG && m[0] === '[data-ui="set"]') return;
       var src = hb.querySelector(m[0]); if (!src) return;
       var it = document.createElement('button'); it.type = 'button';
       var svg = src.querySelector('svg'); it.innerHTML = (svg ? svg.outerHTML : '<span class="ic">' + (src.textContent || '').trim().slice(0, 2) + '</span>') + '<span>' + m[1] + '</span>';
       it.onclick = function () { o.remove(); src.click(); };
       bx.appendChild(it);
+      if (SG && i === 0) { var hr = document.createElement('div'); hr.className = 'hbm-hr'; bx.appendChild(hr); SG.forEach(function (g) { add(g[1], g[2], function () { W.openSet(g[0]); }); }); hr = document.createElement('div'); hr.className = 'hbm-hr'; bx.appendChild(hr); }
     });
+    if (SG && typeof W.logoutMe === 'function') add('🚪', 'تسجيل الخروج', function () { W.logoutMe(); }, 'hbm-out');
     o.onclick = function (e) { if (e.target === o) o.remove(); };
     document.body.appendChild(o);
   }

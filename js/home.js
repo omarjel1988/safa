@@ -339,33 +339,43 @@ function vSettings() {
   $('#view').innerHTML = SPIN;
   call('webGetSettings').then(function (s) { SETS = s; if (CUR === 'settings') renderSettings(); }).catch(function (e) { $('#view').innerHTML = ''; toast(errMsg(e), 'err'); });
 }
+/* 3.86: الإعدادات موزعة على قائمة «⋯» — كل مجموعة صفحة مستقلة (SETPG) */
+var SETPG = 'acc';
+function setGroups() {
+  var adm = !B.me || B.me.admin, se = can('set', 'e');
+  return [['acc', '👤', 'حسابي'], ['sys', '🛡️', 'النظام والأمان'], ['users', '👥', 'المستخدمون', adm], ['bak', '💾', 'النسخ الاحتياطي', se], ['cur', '💱', 'العملات والأسعار', se || can('sales', 'v')]]
+    .filter(function (g) { return g.length < 4 || g[3]; });
+}
+function openSet(k) { SETPG = k; if (CUR === 'settings' && SETS) { renderSettings(); window.scrollTo(0, 0); } else go('settings'); }
 function renderSettings() {
-  var s = SETS, pw = function (id) { return '<input id="' + id + '" type="password" autocomplete="new-password" maxlength="40">'; }, se = can('set', 'e');
-  $('#view').innerHTML =
-    '<div class="card' + (se ? '' : ' hide') + '"><h2>العملات</h2><div class="grid"><div class="f"><label>العملة الأساسية (تُحسب بها كل الأرصدة والتقارير)</label><input id="sbase" value="' + esc(s.set.base) + '"></div></div>' +
-    '<div id="scurs" style="margin-top:12px"></div><button class="btn sec sm" onclick="addCurRow()">+ إضافة عملة</button>' +
-    '<div class="note">سعر الصرف هنا افتراضي ويظهر تلقائيًا عند اختيار العملة، ويمكن تعديله في كل فاتورة أو قيد. المبالغ تُحفظ بالعملة الأساسية مع حفظ العملة وسعر الصرف للمرجع.</div>' +
-    '<div class="row" style="margin-top:12px"><button class="btn grn" id="scsave" onclick="saveCurs()">حفظ العملات</button></div></div>' +
-    '<div class="card"><h2>👤 حسابي</h2><p class="sub">' + esc((B.me && B.me.name) || 'المدير') + ' — اسم الدخول: <b dir="ltr">' + esc((B.me && B.me.u) || 'admin') + '</b>' + (B.me && B.me.admin ? ' · مدير' : '') + '</p><div class="grid">' +
-    '<div class="f"><label>كلمة المرور الحالية</label>' + pw('pold') + '</div><div class="f"><label>كلمة المرور الجديدة (6 خانات على الأقل)</label>' + pw('pnew') + '</div><div class="f"><label>تأكيد كلمة المرور</label>' + pw('pnew2') + '</div></div>' +
-    '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="saveMyPass()">تغيير كلمة المرور</button><button class="btn warn" onclick="logoutMe()">🚪 تسجيل الخروج</button></div></div>' +
-    '<div class="card"><h2>🛡️ الأمان والنظام</h2><div id="sbio"></div>' +
-    (!B.me || B.me.admin ? '<div class="srw"><b>🔐 الأجهزة المتصلة والأمان</b><button class="btn sec sm" onclick="uiDev()">عرض</button></div>' : '') +
-    '<div class="srw"><b>🛠 حالة النظام</b><button class="btn sec sm" onclick="uiSys()">فتح</button></div>' +
-    '<div class="srw"><b>✨ ما الجديد (الإصدار ' + esc(window.APP_VER) + ')</b><button class="btn sec sm" onclick="whatsNew(CHANGES,\'✨ سجل التحديثات\')">عرض</button></div></div>' +
-    (B.me && !B.me.admin ? '' : '<div class="card"><h2>👥 المستخدمون والصلاحيات</h2><p class="sub">أضف مستخدمين وحدد لكل واحد ما يرى وما يضيف وما يعدّل وما يحذف في كل قسم. كل عملية تُسجَّل باسم من قام بها.</p><div id="ulist"><div class="muted">جارٍ التحميل…</div></div>' +
-      '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="userPop()">＋ مستخدم جديد</button><button class="btn sec" onclick="auditPop()">📜 سجل العمليات</button></div></div>') +
-    '<div class="card' + (se ? '' : ' hide') + '"><h2>النسخ الاحتياطي</h2><p class="sub">نسخة تلقائية كل يوم داخل الخادم، ويُحتفظ بآخر 14 يومًا. نزّل نسخة على جهازك كل أسبوع واحفظها في مكان آمن.</p>' +
-    '<div class="stats"><div class="st"><small>آخر نسخة</small><b style="font-size:16px">' + (s.backup.last ? esc(new Date(s.backup.last).toLocaleString('ar-SA-u-ca-gregory-nu-latn')) : 'لم تُنشأ بعد') + '</b></div></div>' +
-    '<div class="row"><button class="btn" id="bkn" onclick="backupNow()">إنشاء نسخة الآن</button><button class="btn sec" onclick="uiBackup()">⬇︎ تنزيل نسخة على هذا الجهاز</button></div>' +
-    (B.me && B.me.admin ? '<div class="row" style="margin-top:8px"><button class="btn warn" onclick="restorePick()">♻️ استعادة نسخة من ملف</button><button class="btn sec" onclick="restoreUndo(this)">↩︎ تراجع عن آخر استعادة</button><input type="file" id="rsf" accept=".json,application/json" class="hide" onchange="restoreCheck(this.files[0])"></div>' : '') + '</div>';
-  s.set.curs.forEach(function (c) { addCurRow(c); });
-  if ($('#ulist')) usersLoad();
-  if (window.uiBioRows) uiBioRows($('#sbio'));
-  try { if (window.RT && RT.pricesCard && can('sales', 'v')) RT.pricesCard($('#view')); } catch (e) { /* 3.38 */ }
-  try { if (window.RT && RT.undoCard) RT.undoCard($('#view')); } catch (e) { /* 3.42 */ }
-  try { if (window.RT && RT.maintCard && (!B.me || B.me.admin)) RT.maintCard($('#view')); } catch (e) { /* 3.49 */ }
-  try { if (window.RT && RT.pushCard) RT.pushCard($('#view')); } catch (e) { /* 3.36 */ }
+  var s = SETS, pw = function (id) { return '<input id="' + id + '" type="password" autocomplete="new-password" maxlength="40">'; }, se = can('set', 'e'), adm = !B.me || B.me.admin;
+  var G = setGroups(), g = G.filter(function (x) { return x[0] === SETPG; })[0] || G[0]; SETPG = g[0];
+  $('#ttl').textContent = g[2];
+  var H = {
+    cur: se ? '<div class="card"><h2>العملات</h2><div class="grid"><div class="f"><label>العملة الأساسية (تُحسب بها كل الأرصدة والتقارير)</label><input id="sbase" value="' + esc(s.set.base) + '"></div></div>' +
+      '<div id="scurs" style="margin-top:12px"></div><button class="btn sec sm" onclick="addCurRow()">+ إضافة عملة</button>' +
+      '<div class="note">سعر الصرف هنا افتراضي ويظهر تلقائيًا عند اختيار العملة، ويمكن تعديله في كل فاتورة أو قيد. المبالغ تُحفظ بالعملة الأساسية مع حفظ العملة وسعر الصرف للمرجع.</div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn grn" id="scsave" onclick="saveCurs()">حفظ العملات</button></div></div>' : '',
+    acc: '<div class="card"><h2>👤 حسابي</h2><p class="sub">' + esc((B.me && B.me.name) || 'المدير') + ' — اسم الدخول: <b dir="ltr">' + esc((B.me && B.me.u) || 'admin') + '</b>' + (B.me && B.me.admin ? ' · مدير' : '') + '</p><h3 style="margin:10px 0 4px;font-size:15px">تغيير كلمة المرور</h3><div class="grid">' +
+      '<div class="f"><label>كلمة المرور الحالية</label>' + pw('pold') + '</div><div class="f"><label>كلمة المرور الجديدة (6 خانات على الأقل)</label>' + pw('pnew') + '</div><div class="f"><label>تأكيد كلمة المرور</label>' + pw('pnew2') + '</div></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="saveMyPass()">تغيير كلمة المرور</button></div></div>',
+    sys: '<div class="card"><h2>🛡️ الأمان والنظام</h2><div id="sbio"></div>' +
+      (adm ? '<div class="srw"><b>🔐 الأجهزة المتصلة والأمان</b><button class="btn sec sm" onclick="uiDev()">عرض</button></div>' : '') +
+      '<div class="srw"><b>🛠 حالة النظام</b><button class="btn sec sm" onclick="uiSys()">فتح</button></div>' +
+      '<div class="srw"><b>✨ ما الجديد (الإصدار ' + esc(window.APP_VER) + ')</b><button class="btn sec sm" onclick="whatsNew(CHANGES,\'✨ سجل التحديثات\')">عرض</button></div></div>',
+    users: adm ? '<div class="card"><h2>👥 المستخدمون والصلاحيات</h2><p class="sub">أضف مستخدمين وحدد لكل واحد ما يرى وما يضيف وما يعدّل وما يحذف في كل قسم. كل عملية تُسجَّل باسم من قام بها.</p><div id="ulist"><div class="muted">جارٍ التحميل…</div></div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn grn" onclick="userPop()">＋ مستخدم جديد</button><button class="btn sec" onclick="auditPop()">📜 سجل العمليات</button></div></div>' : '',
+    bak: se ? '<div class="card"><h2>💾 النسخ الاحتياطي</h2><p class="sub">نسخة تلقائية كل يوم داخل الخادم وأخرى في Google Drive، ويُحتفظ بآخر 14 يومًا. نزّل نسخة على جهازك كل أسبوع واحفظها في مكان آمن.</p>' +
+      '<div class="stats"><div class="st"><small>آخر نسخة</small><b style="font-size:16px">' + (s.backup.last ? esc(new Date(s.backup.last).toLocaleString('ar-SA-u-ca-gregory-nu-latn')) : 'لم تُنشأ بعد') + '</b></div></div>' +
+      '<div class="row"><button class="btn" id="bkn" onclick="backupNow()">إنشاء نسخة الآن</button><button class="btn sec" onclick="uiBackup()">⬇︎ تنزيل نسخة على هذا الجهاز</button></div>' +
+      (adm ? '<div class="row" style="margin-top:8px"><button class="btn warn" onclick="restorePick()">♻️ استعادة نسخة من ملف</button><button class="btn sec" onclick="restoreUndo(this)">↩︎ تراجع عن آخر استعادة</button><input type="file" id="rsf" accept=".json,application/json" class="hide" onchange="restoreCheck(this.files[0])"></div>' : '') + '</div>' : ''
+  };
+  var V = $('#view'); V.innerHTML = H[SETPG] || '';
+  if (SETPG === 'cur') { if (se) s.set.curs.forEach(function (c) { addCurRow(c); }); try { if (window.RT && RT.pricesCard && can('sales', 'v')) RT.pricesCard(V); } catch (e) { /* 3.38 */ } }
+  if (SETPG === 'users' && $('#ulist')) usersLoad();
+  if (SETPG === 'acc') { try { if (window.RT && RT.pushCard) RT.pushCard(V); } catch (e) { /* 3.36 */ } }
+  if (SETPG === 'sys') { if (window.uiBioRows) uiBioRows($('#sbio')); try { if (window.RT && RT.maintCard && adm) RT.maintCard(V); } catch (e) { /* 3.49 */ } }
+  if (SETPG === 'bak') { try { if (window.RT && RT.undoCard) RT.undoCard(V); } catch (e) { /* 3.42 */ } }
 }
 /* ===== حسابي + إدارة المستخدمين (المدير) ===== */
 function saveMyPass() {
@@ -548,6 +558,7 @@ function backupNow() {
 /* ---------- 3.59 ما الجديد: ملخص التعديلات يظهر مرة بعد كل تحديث (عند الدخول)، وفي الإعدادات ←  «ما الجديد» ----------
    مع كل إصدار ظاهر أضف عنصرًا في أول CHANGES (الأحدث أولًا). */
 var CHANGES = [
+  { v: '3.86', d: '2026-12-06', t: 'الإعدادات في قائمة ⋯', i: ['الإعدادات موزعة على قائمة «⋯» بجانب البحث: حسابي، النظام والأمان، المستخدمون، النسخ الاحتياطي، العملات والأسعار — كل واحدة صفحة مستقلة', 'زر «تسجيل الخروج» مميز في آخر القائمة'] },
   { v: '3.85', d: '2026-12-06', t: 'صلاحيات أدق', i: ['المستخدم يرى فقط الأقسام التي له صلاحية عرضها: بطاقات الرئيسية ومؤشراتها ومبالغها وسعر الصرف والبحث والإضافة السريعة والتقارير', 'مثلًا مستخدم المبيعات فقط يرى قسم المبيعات وبطاقة مبيعات اليوم ولا شيء غيرها'] },
   { v: '3.84', d: '2026-12-06', t: 'إصلاح المستخدمين', i: ['إصلاح: إضافة مستخدم أو تعديله أو حذفه وتغيير كلمة المرور كانت تظهر «تعذّر الطلب (snap)»', 'أخطاء الإدخال تظهر برسالة واضحة (اسم دخول بمسافة، كلمة مرور قصيرة، اسم مكرر)'] },
   { v: '3.83', d: '2026-12-06', t: 'حذف صنف مجرود', i: ['حذف الصنف صار يحذف جرده معه؛ الصنف الذي له شراء أو بيع ما زال يُدمج بدل حذفه'] },
