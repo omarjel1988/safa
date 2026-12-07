@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.38';
+window.APP_VER = '1.39';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -321,7 +321,7 @@ async function addSafe(e) {
     if (m.indexOf('DUP|') < 0) throw err;
     return new Promise((res, rej) => {
       S.dupRes = res; S.dupRej = rej; S.dupE = e;
-      openM(`<h2>رقم سند مكرر</h2><div class='warn'>${esc(m.slice(4))}</div><div class='btns' style='margin-top:14px'><button class='btn org' onclick='dupGo()'>احفظ رغم التكرار</button><button class='btn sec' onclick='closeM();S.dupRes(null)'>إلغاء</button></div>`);
+      openM(`<h2>${m.indexOf('رقم السند') > -1 ? 'رقم سند مكرر' : '⚠️ قيد مكرر؟'}</h2><div class='warn'>${esc(m.slice(m.indexOf('DUP|') + 4)).replace(/\n/g, '<br>')}</div><div class='btns' style='margin-top:14px'><button class='btn org' onclick='dupGo()'>احفظ رغم التكرار</button><button class='btn sec' onclick='closeM();S.dupRes(null)'>إلغاء</button></div>`);
     });
   }
 }
