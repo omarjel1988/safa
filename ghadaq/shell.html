@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.39';
+window.APP_VER = '1.40';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -1354,8 +1354,32 @@ sett = async function () {
       <div id='cologo' style='margin-top:10px'></div><div class='btns' style='margin-top:12px'><button class='btn' onclick='saveCo()'>حفظ بيانات المنشأة</button></div></div>
     <div class='card'><h2>رمز الدخول</h2><div id='pinb'></div></div>
     <div class='card'><h2>المظهر</h2><p class='mut'>يُحفظ على هذا الجهاز فقط.</p><div id='lkb'></div></div>`);
-  drawAccList(); loadPT(); loadCo(); drawPin(); drawLook(); settFilter();
+  drawAccList(); loadPT(); loadCo(); drawPin(); drawLook();
+  $('#view').insertAdjacentHTML('beforeend', `<div class='card'><h2>✨ ما الجديد</h2><p class='mut' style='margin:0 0 10px'>الإصدار الحالي ${esc(window.APP_VER)} — ملخص التحديثات الأخيرة.</p><button class='btn sec' onclick='ghWhatsNew(GH_CHANGES, "✨ سجل التحديثات")'>عرض سجل التحديثات</button></div>`);
+  settFilter();
 };
+/* 1.40: ملخص التحديثات يظهر عند الدخول بعد كل إصدار جديد (مثل الصفاء 3.59) */
+const GH_CHANGES = [
+  { v: '1.40', d: '2026-12-08', t: 'ما الجديد + تنبيه التكرار', i: ['ملخص التحديثات يظهر عند الدخول بعد كل تحديث، وتجده أيضًا في ⋯ ← الأمان والنظام ← ما الجديد', 'تنبيه «قيد مكرر؟» صار يكتشف القيد بنفس المبلغ في نفس اليوم حتى لو اختلف البيان'] },
+  { v: '1.39', d: '2026-12-07', t: 'تنبيه القيد المكرر', i: ['عند إدخال قيد يطابق قيدًا سابقًا في نفس الحساب تظهر نافذة «قيد مكرر؟» قبل الحفظ، مع اسم من أدخله ووقته'] },
+  { v: '1.38', d: '2026-12-07', t: 'البقاء في نفس الصفحة', i: ['بعد تحديث التطبيق يعود إلى نفس الصفحة والحساب بدل الرئيسية'] },
+  { v: '1.37', d: '2026-12-06', t: 'قائمة ⋯ وأنواع الورق', i: ['الأزرار العلوية مثل الصفاء: البحث و⋯ والرئيسية، والإعدادات موزعة على قائمة ⋯ مع زر «قفل التطبيق»', 'حُذف زر «المزيد» من الشريط السفلي', 'نوع الورق في الأسعار ومقارنة الموردين قائمة منسدلة مميزة تعرض النتائج فورًا'] },
+  { v: '1.36', d: '2026-12-06', t: 'الخادم الجديد', i: ['يومية غدق انتقلت بالكامل إلى الخادم الجديد: أسرع، وكل العمليات تعمل دون اتصال وتُرسل عند عودة الإنترنت', 'نسخة احتياطية يومية داخل الخادم ونسخة ليلية في Google Drive'] }
+];
+function wnCmpG(a, b) { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }
+function ghWhatsNew(L, title) {
+  if (!L || !L.length) return;
+  openM(`<h2>${esc(title || '✨ الجديد في الإصدار ' + L[0].v)}</h2>` + L.map((x, k) => `<div style='${k ? 'margin-top:14px;padding-top:12px;border-top:1px dashed var(--line,#dde5e7)' : ''}'><div style='display:flex;align-items:center;gap:8px;margin-bottom:6px'><span style='background:var(--pri,#0f4c5c);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700'>${esc(x.v)}</span><b>${esc(x.t)}</b><span class='mut' style='font-size:12px;margin-inline-start:auto'>${esc(x.d)}</span></div><ul style='margin:0;padding-inline-start:20px;line-height:1.9'>${x.i.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('') + `<div class='btns' style='margin-top:16px'><button class='btn' style='width:100%' onclick='closeM()'>تم</button></div>`);
+}
+function ghWnCheck() {
+  const lk = document.getElementById('lock'); if (lk && lk.offsetParent !== null) { setTimeout(ghWnCheck, 2500); return; } /* بعد فتح القفل */
+  let seen; try { seen = localStorage.getItem('gh_wn_seen'); } catch (e) { return; }
+  if (seen === window.APP_VER) return;
+  const L = seen ? GH_CHANGES.filter(x => wnCmpG(x.v, seen) > 0 && wnCmpG(x.v, window.APP_VER) <= 0) : GH_CHANGES.slice(0, 1);
+  try { localStorage.setItem('gh_wn_seen', window.APP_VER); } catch (e) { /* */ }
+  if (L.length) ghWhatsNew(L.slice(0, 6));
+}
+setTimeout(ghWnCheck, 1800);
 /* 1.37: الإعدادات موزعة على قائمة «⋯» (مثل الصفاء 3.86) — كل مجموعة تُعرض وحدها */
 var SETPG = 'acc';
 function setGroups() {
