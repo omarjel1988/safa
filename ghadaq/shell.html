@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.40';
+window.APP_VER = '1.41';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -139,7 +139,7 @@ function entry() {
   $('#view').innerHTML = `<h2>إدخال قيد جديد</h2><div class='card'>${entryForm('n')}
     <div class='btns' style='margin-top:14px'><button class='btn' onclick='saveNew()'>حفظ القيد</button></div></div>
     <div class='row'><b>آخر 10 قيود للحساب المختار</b><span class='mut' id='curBal'></span></div><div id='last'></div>`;
-  $('#na').onchange = () => { S.cur = v('na'); autoMir('n'); loadLast(); };
+  $('#na').onchange = () => { S.cur = v('na'); lastEntry(S.cur); autoMir('n'); loadLast(); };
   loadLast();
 }
 async function loadLast() {
@@ -683,12 +683,14 @@ function entryForm(id) {
     <div id='${id}mw'${S.cur === 'العام' ? " style='display:none'" : ''}><label>&nbsp;</label><label class='chk'><input type='checkbox' id='${id}m'> نسخة في حساب العام</label></div>
     </div>`;
 }
+function lastEntry(n) { try { if (n) localStorage.setItem('gh_last_entry', n); } catch (e) { /* */ } }
 async function saveNew() {
   const e = entryData('n');
   if (!e.b.trim()) return toast('أدخل البيان', 1);
   if (!e.s && !e.w) return toast('أدخل مبلغ الصادر أو الوارد', 1);
   const r = await addSafe(e);
   if (!r) return;
+  lastEntry(e.acc); S.cur = e.acc;
   toast('تم حفظ القيد في ' + e.acc + (r.mirror ? ' + نسخة في العام' : ''));
   await upAfterAdd('n', e, r);
   clearEntry('n'); $('#nb').focus();
@@ -1006,8 +1008,8 @@ function go(p) {
   else if (!NAVBACK && S.page && S.page !== p) { NAVH.push({ p: S.page, cur: S.cur }); if (NAVH.length > 30) NAVH.shift(); if (window.RT && RT.navPush) RT.navPush(); }
   NAVBACK = false;
   S.nav = (S.nav || 0) + 1; /* رقم الصفحة الحالية: قراءات الصفحة السابقة تُهمل (انظر call) */
-  /* إدخال قيد جديد يبدأ بحساب «العام» */
-  if (p === 'entry' && S.acc.some(a => a.name === 'العام')) S.cur = 'العام';
+  /* 1.41: إدخال قيد جديد يبدأ بآخر حساب أُدخل فيه (أو اختير) على هذا الجهاز، وإلا «العام» */
+  if (p === 'entry') { let le = ''; try { le = localStorage.getItem('gh_last_entry') || ''; } catch (e) { /* */ } if (le && S.acc.some(a => a.name === le)) S.cur = le; else if (S.acc.some(a => a.name === 'العام')) S.cur = 'العام'; }
   S.page = p; S.after = null;
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   window.scrollTo(0, 0);
@@ -1360,6 +1362,7 @@ sett = async function () {
 };
 /* 1.40: ملخص التحديثات يظهر عند الدخول بعد كل إصدار جديد (مثل الصفاء 3.59) */
 const GH_CHANGES = [
+  { v: '1.41', d: '2026-12-08', t: 'البقاء في نفس الحساب', i: ['صفحة «إدخال» تبقى على الحساب الذي أدخلت فيه آخر مرة (أو اخترته) ولا ترجع إلى «العام» بعد الحفظ'] },
   { v: '1.40', d: '2026-12-08', t: 'ما الجديد + تنبيه التكرار', i: ['ملخص التحديثات يظهر عند الدخول بعد كل تحديث، وتجده أيضًا في ⋯ ← الأمان والنظام ← ما الجديد', 'تنبيه «قيد مكرر؟» صار يكتشف القيد بنفس المبلغ في نفس اليوم حتى لو اختلف البيان'] },
   { v: '1.39', d: '2026-12-07', t: 'تنبيه القيد المكرر', i: ['عند إدخال قيد يطابق قيدًا سابقًا في نفس الحساب تظهر نافذة «قيد مكرر؟» قبل الحفظ، مع اسم من أدخله ووقته'] },
   { v: '1.38', d: '2026-12-07', t: 'البقاء في نفس الصفحة', i: ['بعد تحديث التطبيق يعود إلى نفس الصفحة والحساب بدل الرئيسية'] },
