@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.41';
+window.APP_VER = '1.42';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -447,7 +447,19 @@ function fillX(id) {
   if (kg > 0 && pr > 0) { w.value = (Math.round(kg * pr / 10) / 100).toFixed(2); w.dataset.fx = 1; }
   else if (w.dataset.fx) { w.value = ''; delete w.dataset.fx; }
 }
+/* 1.42: حساب الوفاء معاكس: «دفعة» ← الصادر فقط (تُخفى الوارد)، «فاتورة» ← الوارد فقط (تُخفى الصادر).
+   المبلغ المكتوب في الخانة المخفية ينتقل للظاهرة */
+function wafaGuard(id) {
+  const s = document.getElementById(id + 's'), w = document.getElementById(id + 'w'); if (!s || !w) return;
+  const b = String(v(id + 'b') || ''), wafa = v(id + 'a') === 'الوفاء';
+  const hw = wafa && /دفع/.test(b), hs = wafa && !hw && /فاتور/.test(b);
+  [[s, hs, w], [w, hw, s]].forEach(([el, hide, other]) => {
+    const box = el.parentElement; if (!box) return;
+    if (hide) { if (el.value && !other.value) other.value = el.value; el.value = ''; box.style.display = 'none'; } else box.style.display = '';
+  });
+}
 function autoMir(id) {
+  wafaGuard(id);
   fillX(id);
   const m = document.getElementById(id + 'm'), w = document.getElementById(id + 'mw'), gen = v(id + 'a') === 'العام';
   /* لا معنى لـ«نسخة في حساب العام» إذا كان الحساب هو العام نفسه */
@@ -1362,6 +1374,7 @@ sett = async function () {
 };
 /* 1.40: ملخص التحديثات يظهر عند الدخول بعد كل إصدار جديد (مثل الصفاء 3.59) */
 const GH_CHANGES = [
+  { v: '1.42', d: '2026-12-08', t: 'حماية خانات الوفاء', i: ['في حساب الوفاء: كتابة «دفعة» في البيان تُخفي خانة الوارد، وكتابة «فاتورة» تُخفي خانة الصادر، حتى لا يُسجَّل المبلغ في الخانة الخطأ'] },
   { v: '1.41', d: '2026-12-08', t: 'البقاء في نفس الحساب', i: ['صفحة «إدخال» تبقى على الحساب الذي أدخلت فيه آخر مرة (أو اخترته) ولا ترجع إلى «العام» بعد الحفظ'] },
   { v: '1.40', d: '2026-12-08', t: 'ما الجديد + تنبيه التكرار', i: ['ملخص التحديثات يظهر عند الدخول بعد كل تحديث، وتجده أيضًا في ⋯ ← الأمان والنظام ← ما الجديد', 'تنبيه «قيد مكرر؟» صار يكتشف القيد بنفس المبلغ في نفس اليوم حتى لو اختلف البيان'] },
   { v: '1.39', d: '2026-12-07', t: 'تنبيه القيد المكرر', i: ['عند إدخال قيد يطابق قيدًا سابقًا في نفس الحساب تظهر نافذة «قيد مكرر؟» قبل الحفظ، مع اسم من أدخله ووقته'] },
