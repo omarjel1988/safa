@@ -98,7 +98,7 @@ tr.op td{background:#fdf0d5!important;font-weight:700}
 <div id='toast'></div>
 <script>
 /* رقم إصدار التطبيق: تعديل ثانوي ← +0.1 (1.0 → 1.1)، تعديل رئيسي ← الرقم التالي (1.x → 2.0) */
-window.APP_VER = '1.43';
+window.APP_VER = '1.44';
 /* لون منطقة الساعة والبطارية (theme-color) = لون الشريط العلوي الفعلي (يتغير حسب القسم والوضع الداكن) */
 /* الأمان: هوية هذا الجهاز تُرسل مع الدخول (سجل الدخول، وخروج جهاز محدد) — نفس مفتاح «الأجهزة المتصلة» */
 function secDev() {
@@ -121,6 +121,15 @@ const esc = v => String(v == null ? '' : v).replace(/[&<>'`]/g, c => ESC[c] || c
 const fmt = n => typeof n === 'number' ? n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : esc(n);
 const money = n => `<span class='${n < 0 ? 'neg' : ''}'>${fmt(n)}</span>`;
 const num = x => typeof x === 'number' ? x : 0;
+/* 1.44: الأرقام العربية (٠-٩) والفارسية (۰-۹) تتحول إلى 0-9 فور الكتابة أو اللصق في كل خانات النص (الاستبدال بنفس الطول فيبقى المؤشر) */
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || e.isComposing || !/^(INPUT|TEXTAREA)$/.test(t.tagName)) return;
+  const ty = String(t.type || '').toLowerCase(); if (ty && !/^(text|search|tel|textarea|password|email|url)$/.test(ty)) return;
+  const v = t.value; if (!/[٠-٩۰-۹]/.test(v)) return;
+  let a = null, b = null; try { a = t.selectionStart; b = t.selectionEnd; } catch (_) { /* */ }
+  t.value = v.replace(/[٠-٩۰-۹]/g, c => { const i = '٠١٢٣٤٥٦٧٨٩'.indexOf(c); return i > -1 ? i : '۰۱۲۳۴۵۶۷۸۹'.indexOf(c); });
+  try { if (a != null) t.setSelectionRange(a, b); } catch (_) { /* */ }
+}, true);
 
 function toast(m, err) {
   const t = $('#toast'); t.textContent = m; t.className = err ? 'err' : ''; t.style.display = 'block';
@@ -1378,6 +1387,7 @@ sett = async function () {
 };
 /* 1.40: ملخص التحديثات يظهر عند الدخول بعد كل إصدار جديد (مثل الصفاء 3.59) */
 const GH_CHANGES = [
+  { v: '1.44', d: '2026-12-17', t: 'الأرقام دائمًا 0-9', i: ['أي رقم عربي (٠-٩) أو فارسي (۰-۹) تكتبه في أي خانة، خاصة البيان، يتحول فورًا إلى 0-9', 'القيود الموجودة التي فيها أرقام عربية تحوّلت كلها إلى 0-9'] },
   { v: '1.43', d: '2026-12-09', t: 'حماية الدفعات في كل الحسابات', i: ['كتابة «دفعة» في أي حساب تُخفي خانة الوارد (الدفعة في الصادر)', 'في حساب العام: دفعة الوفاء تُخفي الصادر (تُسجَّل في الوارد)، ودفعة أي حساب آخر تُخفي الوارد'] },
   { v: '1.42', d: '2026-12-08', t: 'حماية خانات الوفاء', i: ['في حساب الوفاء: كتابة «دفعة» في البيان تُخفي خانة الوارد، وكتابة «فاتورة» تُخفي خانة الصادر، حتى لا يُسجَّل المبلغ في الخانة الخطأ'] },
   { v: '1.41', d: '2026-12-08', t: 'البقاء في نفس الحساب', i: ['صفحة «إدخال» تبقى على الحساب الذي أدخلت فيه آخر مرة (أو اخترته) ولا ترجع إلى «العام» بعد الحفظ'] },
